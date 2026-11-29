@@ -38,7 +38,7 @@ Run `bash scripts/install-herdr.sh` from the repo root (or copy staged `skills/h
 
 ## Prefix keys
 
-`ctrl+space`, the prefix from [`.config/herdr/config.toml`](../../.config/herdr/config.toml), opens the local `prefix` mod. It shows a bar under the pane header and takes your next key, with no time limit. An unknown key or Esc closes it, and neither reaches the terminal. [local-mods/prefix/keys.js](local-mods/prefix/keys.js) holds the key map, which mirrors the TUI's navigation. tmux inside Herdr also uses `C-Space` in this repo's `tmux/.tmux.conf`, so the app takes that key first.
+`ctrl+space`, bound in [keys.json](keys.json), opens the local `prefix` mod. It shows a bar under the pane header and takes your next key, with no time limit. An unknown key or Esc closes it, and neither reaches the terminal. [local-mods/prefix/keys.js](local-mods/prefix/keys.js) holds the key map. Edit it there; no other file mirrors it. tmux inside Herdr also uses `C-Space` in this repo's `tmux/.tmux.conf`, so the app takes that key first.
 
 Run the key map's tests with `node --test agent-setup/herdr-app/local-mods/prefix.test.mjs`.
 

@@ -39,7 +39,6 @@ agent-setup/
   antigravity/               Antigravity CLI (agy) setup and native plugin manifests
   hermes/                    Hermes plugin setup and manifest adaptation
   pi/                        Pi extension inventory and prose-skill setup
-  herdr/                     Legacy Herdr TUI config pointer (retired)
   herdr-app/                 Herdr App setup and pinned mods (float-space, t3-inbox, open-vscode, git-graph)
   cliproxyapi/               CLIProxyAPI gateway and dashboard setup
 scripts/
