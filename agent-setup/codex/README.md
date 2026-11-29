@@ -46,17 +46,15 @@ Copy staged `skills/sloptrim/` into `$codex_config_home/skills/sloptrim/` as ord
 
 Start a fresh task to discover the skill. Run `python3 "$codex_config_home/skills/sloptrim/scripts/detect.py" README.md` and confirm a numeric `_metrics.ai_tell_score`.
 
-## Add Herdr
+## Add Herdr App/core
 
-With Herdr installed, run from the repository root:
+With Herdr App and `herdr-core` (`hc`) installed, install the `herdr-core` skill from the repository root:
 
 ```sh
 bash scripts/install-herdr.sh codex
 ```
 
-The script refreshes the CLI-owned skill and integration while preserving unrelated settings. Follow the [shared Herdr guide](../universal/README.md#herdr) after upgrades.
-
-For Herdr App/core, copy the staged `skills/herdr-core/` to `$codex_config_home/skills/herdr-core/`, backing up an existing directory first. Merge the matching routing rules from [AGENTS.md](AGENTS.md). See the [App skill setup](../herdr-app/README.md#install-the-agent-skill).
+Or copy staged `skills/herdr-core/` to `$codex_config_home/skills/herdr-core/` using ordinary files, backing up any existing directory first. Merge the Herdr App/core rules from [AGENTS.md](AGENTS.md). Herdr App/core reads agent state natively through OSC 7501 and does not require standalone TUI hooks. See the [shared Herdr guide](../universal/README.md#herdr) and [App setup](../herdr-app/README.md).
 
 ## Verify
 

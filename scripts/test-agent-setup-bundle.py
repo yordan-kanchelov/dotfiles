@@ -63,18 +63,15 @@ class SetupTests(unittest.TestCase):
             self.assertEqual(before, {p.relative_to(destination): p.read_bytes() for p in destination.rglob("*") if p.is_file()})
 
     def test_stages_sloptrim_with_detector_and_native_claude_hooks(self):
-        for harness in ["claude", "codex", "hermes", "pi"]:
+        for harness in ["claude", "codex", "hermes", "pi", "antigravity"]:
             with self.subTest(harness=harness):
                 destination = self.output / harness
                 result = self.run_helper("--stage", harness, "--output", destination)
                 self.assertEqual(result.returncode, 0, result.stderr)
                 self.assertEqual((destination / "skills/unslop/SKILL.md").read_bytes(), (ROOT / "universal/skills/unslop/SKILL.md").read_bytes())
                 core = destination / "skills/herdr-core"
-                if harness in ["claude", "codex"]:
-                    for relative in ["SKILL.md", "LICENSE"]:
-                        self.assertEqual((core / relative).read_bytes(), (ROOT / "universal/skills/herdr-core" / relative).read_bytes())
-                else:
-                    self.assertFalse(core.exists())
+                for relative in ["SKILL.md", "LICENSE"]:
+                    self.assertEqual((core / relative).read_bytes(), (ROOT / "universal/skills/herdr-core" / relative).read_bytes())
                 skill = destination / "skills/sloptrim"
                 for relative in ["SKILL.md", "scripts/detect.py", "references/patterns.md", "LICENSE.txt", "NOTICE"]:
                     self.assertEqual((skill / relative).read_bytes(), (ROOT / "universal/skills/sloptrim" / relative).read_bytes())
@@ -97,7 +94,7 @@ class SetupTests(unittest.TestCase):
         script = fixture / "scripts/agent-setup-bundle.py"
         script.parent.mkdir()
         shutil.copyfile(SCRIPTS / "agent-setup-bundle.py", script)
-        for folder in ["universal", "claude", "codex", "hermes", "herdr-app"]:
+        for folder in ["universal", "claude", "codex", "hermes", "antigravity", "herdr-app"]:
             shutil.copytree(ROOT / folder, bundle / folder)
         source = bundle / "universal/plugins/agent-skills/skills/context-engineering/SKILL.md"
         source.write_text(source.read_text() + "\nchanged fixture\n")
@@ -143,6 +140,26 @@ class SetupTests(unittest.TestCase):
         self.assertTrue((plugin / "references/security-checklist.md").is_file())
         self.assertFalse((plugin / "hooks").exists())
         self.assertEqual((destination / "skills/unslop/SKILL.md").read_bytes(), (ROOT / "universal/skills/unslop/SKILL.md").read_bytes())
+
+    def test_stages_antigravity_plugins_and_skills(self):
+        destination = self.output / "antigravity"
+        result = self.run_helper("--stage", "antigravity", "--output", destination)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        expected = {"agent-skills": 25, "mattpocock-skills": 27, "ponytail": 6}
+        staged_plugins = {p.name for p in (destination / "plugins").iterdir() if p.is_dir()}
+        self.assertEqual(staged_plugins, set(expected))
+        for name, count in expected.items():
+            plugin = destination / "plugins" / name
+            manifest = json.loads((plugin / "plugin.json").read_text())
+            self.assertEqual(manifest["name"], name)
+            self.assertIn("$schema", manifest)
+            self.assertTrue((plugin / "LICENSE").is_file())
+            self.assertFalse((plugin / "hooks.json").exists())
+            self.assertEqual(len(list((plugin / "skills").rglob("SKILL.md"))), count)
+        self.assertTrue((destination / "plugins/agent-skills/references/security-checklist.md").is_file())
+        self.assertTrue((destination / "plugins/agent-skills/agents/code-reviewer.md").is_file())
+        for skill in ["unslop", "sloptrim", "herdr-core"]:
+            self.assertEqual((destination / "skills" / skill / "SKILL.md").read_bytes(), (ROOT / "universal/skills" / skill / "SKILL.md").read_bytes())
 
 
 if __name__ == "__main__":

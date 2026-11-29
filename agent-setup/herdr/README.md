@@ -1,14 +1,8 @@
-# Herdr TUI
+# Herdr TUI (Legacy / Retired)
 
-The `herdr` terminal client reads [`.config/herdr/config.toml`](../../.config/herdr/config.toml). That file is the single source for its prefix, keybindings, UI and session settings. Herdr App is separate; see [../herdr-app/](../herdr-app/README.md).
+> **Retired:** Dotfiles setup now installs **Herdr App** and **`herdr-core` (`hc`)**, not standalone `herdr` TUI. See [../herdr-app/README.md](../herdr-app/README.md) and [../universal/README.md#herdr](../universal/README.md#herdr).
 
-## Apply on a machine
-
-- macOS and Linux: `setup.yml` symlinks `~/.config/herdr/config.toml` to the repo file (tag `symlinks`). Run `ansible-playbook setup.yml --tags symlinks`.
-- Windows: [`bootstrap.ps1`](../../bootstrap.ps1) copies it to `%APPDATA%\herdr\config.toml`.
-- Manual: back up any existing `~/.config/herdr/config.toml`, then run `ln -s "$PWD/.config/herdr/config.toml" ~/.config/herdr/config.toml` from the repo root.
-
-Reload a running server with prefix, then `shift+r`, or restart Herdr. Skills and agent integrations are installed separately by `scripts/install-herdr.sh`; see the main [README](../../README.md).
+This file remains only as reference for the older `.config/herdr/config.toml` keybindings mirrored by `agent-setup/herdr-app/local-mods/prefix/`.
 
 ## Keys
 

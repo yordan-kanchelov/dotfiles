@@ -32,41 +32,60 @@ if ($interactiveTerminal -and (Get-Command starship -ErrorAction SilentlyContinu
 
 function global:tn {
     param([Parameter(Mandatory, Position = 0)][ValidateNotNullOrEmpty()][string]$Name)
-    & herdr --session $Name
+    & hc run --name $Name
 }
 
 function global:ta {
     param([Parameter(Mandatory, Position = 0)][ValidateNotNullOrEmpty()][string]$Name)
-    & herdr session attach $Name
+    & hc attach $Name
 }
-function global:tls { & herdr session list }
+function global:tls { & hc ls }
 function global:tk {
     param([Parameter(Mandatory, Position = 0)][ValidateNotNullOrEmpty()][string]$Name)
-    & herdr session stop $Name
+    & hc kill $Name
 }
 function global:tkill {
     [CmdletBinding(SupportsShouldProcess, ConfirmImpact = 'High')]
     param()
-    if ($PSCmdlet.ShouldProcess('Current Herdr server and its pane processes', 'Stop')) {
-        & herdr server stop
+    if ($PSCmdlet.ShouldProcess('Current herdr-core server and its terminals', 'Stop')) {
+        & hc server stop
     }
 }
 function global:tren {
-    throw 'Herdr does not support session renaming in this version. Use tn <new-name> for a new session.'
+    throw 'herdr-core does not support renaming live terminals. Start a new terminal with tn <new-name>.'
+}
+function global:Resolve-HerdrAppCaller {
+    param([Parameter(Mandatory)][string]$CommandName)
+    if (-not $env:HC_TERMINAL_ID) {
+        throw "Run $CommandName inside Herdr App/core to target your current terminal."
+    }
+    $raw = (& herdr-app ls | Out-String)
+    if ($LASTEXITCODE -ne 0 -or -not $raw.Trim()) {
+        throw "Could not inspect the open Herdr App window for $CommandName."
+    }
+    $world = $raw | ConvertFrom-Json
+    foreach ($space in @($world.spaces)) {
+        foreach ($tab in @($space.tabs)) {
+            foreach ($entry in @($tab.terminals)) {
+                if ($entry.terminal -ceq $env:HC_TERMINAL_ID) {
+                    return [pscustomobject]@{ Space = [string]$space.id; Pane = [string]$entry.pane }
+                }
+            }
+        }
+    }
+    throw "Could not find caller terminal $($env:HC_TERMINAL_ID) in the open Herdr App window."
 }
 function global:tnw {
-    if ($env:HERDR_ENV -ne '1' -or -not $env:HERDR_WORKSPACE_ID) {
-        throw 'Run tnw inside Herdr to target your current workspace.'
-    }
-    & herdr tab create --workspace $env:HERDR_WORKSPACE_ID --cwd (Get-Location).Path --focus
+    $caller = Resolve-HerdrAppCaller 'tnw'
+    & herdr-app do tab.new --space $caller.Space --folder (Get-Location).Path
 }
 function global:th {
-    if ($env:HERDR_ENV -ne '1') { throw 'Run th inside Herdr to split your current pane.' }
-    & herdr pane split --current --direction right --cwd (Get-Location).Path --focus
+    $caller = Resolve-HerdrAppCaller 'th'
+    & herdr-app do pane.split --direction right --pane $caller.Pane
 }
 function global:tv {
-    if ($env:HERDR_ENV -ne '1') { throw 'Run tv inside Herdr to split your current pane.' }
-    & herdr pane split --current --direction down --cwd (Get-Location).Path --focus
+    $caller = Resolve-HerdrAppCaller 'tv'
+    & herdr-app do pane.split --direction down --pane $caller.Pane
 }
 function global:tkp { exit }
 

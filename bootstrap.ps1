@@ -118,7 +118,6 @@ if (-not $SkipNode) {
 
 Set-ConfigJunction (Join-Path $repo '.config\nvim') (Join-Path $LocalAppDataDirectory 'nvim')
 Set-ConfigJunction (Join-Path $repo '.config\yazi') (Join-Path $RoamingAppDataDirectory 'yazi\config')
-Write-ManagedFile (Join-Path $RoamingAppDataDirectory 'herdr\config.toml') ([IO.File]::ReadAllText((Join-Path $repo '.config\herdr\config.toml')))
 
 $start = '# >>> dotfiles Windows >>>'
 $end = '# <<< dotfiles Windows <<<'

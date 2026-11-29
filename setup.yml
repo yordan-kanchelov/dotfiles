@@ -25,7 +25,6 @@
       - { src: .config/sheldon, dest: .config/sheldon }
       - { src: .config/yazi, dest: .config/yazi }
       - { src: .config/nvim, dest: .config/nvim }
-      - { src: .config/herdr/config.toml, dest: .config/herdr/config.toml }
       - { src: zsh/.zprofile, dest: .zprofile }
       - { src: zsh/.zshrc, dest: .zshrc }
       - { src: zsh/.zshrc.core, dest: .zshrc.core }
@@ -187,9 +186,22 @@
       when: is_legacy_platform
       tags: [symlinks, herdr]
 
-    - name: Herdr skills and integrations for installed harnesses
+    - name: Herdr App and herdr-core
       ansible.builtin.command:
-        argv: "{{ ['/bin/bash', dotfiles ~ '/scripts/install-herdr.sh'] + (['--check'] if ansible_check_mode else []) }}"
+        argv: "{{ ['/bin/bash', dotfiles ~ '/scripts/install-herdr-app.sh'] + (['--check'] if ansible_check_mode else []) }}"
+      environment: "{{ tool_env }}"
+      register: herdr_app_install
+      changed_when: "'changed:' in herdr_app_install.stdout"
+      check_mode: false
+      when: is_legacy_platform
+      tags: [packages, herdr]
+
+    - name: Herdr App/core skills for installed harnesses
+      ansible.builtin.command:
+        argv: >-
+          {{ ['/bin/bash', dotfiles ~ '/scripts/install-herdr.sh']
+             + (['--check'] if ansible_check_mode else [])
+             + (['--assume-installed'] if (ansible_check_mode and ('changed:' in herdr_app_install.stdout)) else []) }}
       environment: "{{ tool_env }}"
       register: herdr_integrations
       changed_when: "'changed:' in herdr_integrations.stdout"

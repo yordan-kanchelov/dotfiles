@@ -2,11 +2,11 @@
 
 Maintained by hand from the payloads and source manifests. Update it when a skill is added, removed, or re-pinned. Manual-only labels describe metadata; shared guidance can impose further limits.
 
-Standalone Herdr's skill comes from `herdr --skill`. The App/core router is bundled below. Blender, Unreal, account-managed plugins, and system skills are not bundled.
+The Herdr App/core router skill (`herdr-core`) is bundled below; it loads `hc --skill` and `herdr-app --skill` from the installed binaries. Blender, Unreal, account-managed plugins, and system skills are not bundled.
 
 ## agent-skills (25)
 
-Version 0.6.13. Used by claude, codex, hermes.
+Version 0.6.13. Used by claude, codex, antigravity, hermes.
 
 - `api-and-interface-design`
 - `browser-testing-with-devtools`
@@ -36,7 +36,7 @@ Version 0.6.13. Used by claude, codex, hermes.
 
 ## mattpocock-skills (27)
 
-Version 1.3.1. Used by claude, codex.
+Version 1.3.1. Used by claude, codex, antigravity.
 
 - `ask-matt` (manual-only)
 - `code-review`
@@ -68,7 +68,7 @@ Version 1.3.1. Used by claude, codex.
 
 ## ponytail (6)
 
-Version 5.3.2. Used by claude, codex.
+Version 5.3.2. Used by claude, codex, antigravity.
 
 - `ponytail`
 - `ponytail-audit`
@@ -79,19 +79,19 @@ Version 5.3.2. Used by claude, codex.
 
 ## unslop (1)
 
-Version 1.16.0. Used by claude, codex, hermes, pi.
+Version 1.16.0. Used by claude, codex, antigravity, hermes, pi.
 
 - `unslop`
 
 ## herdr-core (1)
 
-Revision `2e8ebb3cdc236a679d4e9ccdaa3a28c5098b8fe9`. Used by claude and codex for App/core work. The router loads `hc --skill` and `herdr-app --skill` from the installed binaries. Global instructions keep App/core use scoped to an explicit request or a verified core caller.
+Revision `2e8ebb3cdc236a679d4e9ccdaa3a28c5098b8fe9`. Used by claude, codex, antigravity, hermes, and pi (and installed for opencode via `scripts/install-herdr.sh`). The router loads `hc --skill` and `herdr-app --skill` from the installed Herdr App/core binaries.
 
 - `herdr-core`
 
 ## sloptrim (1)
 
-Version 0.9.6. Used by claude, codex, hermes, pi.
+Version 0.9.6. Used by claude, codex, antigravity, hermes, pi.
 
 - `sloptrim`
 

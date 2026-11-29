@@ -1,23 +1,29 @@
 #Requires -Version 5.1
 [CmdletBinding(SupportsShouldProcess)]
-param([switch]$OutputJson)
+param([switch]$AssumeInstalled, [switch]$OutputJson)
 $ErrorActionPreference = 'Stop'
-$terminal = (Get-Command wt.exe -CommandType Application -ErrorAction Stop | Select-Object -First 1).Source
+$herdrAppCmd = Get-Command herdr-app.exe -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1
+if ($herdrAppCmd) {
+    $herdrApp = $herdrAppCmd.Source
+} elseif ($AssumeInstalled) {
+    $herdrApp = Join-Path $env:LOCALAPPDATA 'Programs\herdr-app\herdr-app.exe'
+} else {
+    throw 'herdr-app.exe is not installed.'
+}
 $startup = Join-Path $env:APPDATA 'Microsoft\Windows\Start Menu\Programs\Startup'
 $shortcutPath = Join-Path $startup 'Herdr.lnk'
-$arguments = '-w new new-tab --startingDirectory "' + $env:USERPROFILE + '" powershell.exe -NoLogo -NoProfile -Command herdr'
 $shell = New-Object -ComObject WScript.Shell
 $shortcut = $shell.CreateShortcut($shortcutPath)
 $planned = @()
 $changed = $false
-if ($shortcut.TargetPath -ne $terminal -or $shortcut.Arguments -ne $arguments -or $shortcut.WorkingDirectory -ne $env:USERPROFILE) {
-    $planned += 'Start Herdr in Windows Terminal at Windows sign-in'
-    if ($PSCmdlet.ShouldProcess($shortcutPath, 'Configure Herdr autostart')) {
+if ($shortcut.TargetPath -ne $herdrApp -or $shortcut.Arguments -ne '' -or $shortcut.WorkingDirectory -ne $env:USERPROFILE) {
+    $planned += 'Start Herdr App at Windows sign-in'
+    if ($PSCmdlet.ShouldProcess($shortcutPath, 'Configure Herdr App autostart')) {
         New-Item -ItemType Directory -Path $startup -Force | Out-Null
-        $shortcut.TargetPath = $terminal
-        $shortcut.Arguments = $arguments
+        $shortcut.TargetPath = $herdrApp
+        $shortcut.Arguments = ''
         $shortcut.WorkingDirectory = $env:USERPROFILE
-        $shortcut.Description = 'Open Herdr and restore the default session at sign-in'
+        $shortcut.Description = 'Open Herdr App at sign-in'
         $shortcut.Save()
         $changed = $true
     }

@@ -163,18 +163,17 @@ If WSL settings change, close Ubuntu after setup and run `wsl --terminate Ubuntu
 The launcher skips the large Ollama download by default; use `-IncludeOllama` to include it.
 Linux desktop applications remain opt-in via the existing `--tags desktop` workflow.
 
-Herdr is also installed natively inside Ubuntu/WSL by `setup.yml`, through the
-`herdr` Homebrew formula in `brew_packages.yml`. The Zsh login configuration adds
-Linuxbrew to PATH, so run `herdr` directly in Ubuntu. Its shared configuration is
-linked at `~/.config/herdr/config.toml`. Update this Linux installation with
-`brew upgrade herdr`.
+Herdr App and `herdr-core` (`hc`) are also installed natively inside Ubuntu/WSL by `setup.yml`
+through `scripts/install-herdr-app.sh` (upstream releases at `releases.herdr.dev`). Both
+`herdr-app` and `hc` are placed in `~/.local/bin`, which `.zprofile` adds to PATH. Update with
+`herdr-app do app.check_updates` / `herdr-app do app.update` or `hc update`.
 
 ### Native Windows coding-agent CLIs
 
-Codex, Claude Code and herdr are installed **on Windows**, using their upstream Windows
-installers. Existing working native installations are preserved. The installer repairs
-the user's persistent Windows PATH and checks each command from a fresh Windows PowerShell
-process. It does not install Linux agents, npm globals or bubblewrap.
+Codex, Claude Code, Herdr App (`herdr-app`), and `herdr-core` (`hc`) are installed **on Windows**,
+using their upstream Windows installers. Existing working native installations are preserved. The
+installer repairs the user's persistent Windows PATH and checks each command from a fresh Windows
+PowerShell process. It does not install Linux agents, npm globals or bubblewrap.
 
 ```powershell
 .\windows\install-agents.ps1 -WhatIf
@@ -193,13 +192,13 @@ runs inside Ubuntu. It requires Windows interop to be enabled in WSL. Linux term
 remain managed by `setup.yml`. Sign in to each CLI separately; no credentials are copied.
 
 The repository no longer ships or deploys Claude/Codex instructions, configuration,
-commands, rules, or skills. Separately, agent setup installs Herdr's bundled,
-release-matched `herdr` skill and native harness integrations. It preserves
-existing configuration while letting Herdr merge its hooks. Herdr setup converts
-whole-directory skills links to local copies and, when installing integrations,
-converts linked settings/config files to local copies so machine-specific hooks do
-not modify their source files. Re-running setup skips current integrations and
-refreshes outdated integrations and skills.
+commands, or rules. Separately, Herdr setup installs the bundled Herdr App/core router skill
+(`agent-setup/universal/skills/herdr-core/`) into each installed harness profile. That skill
+loads the current `hc --skill` and `herdr-app --skill` manuals directly from the installed
+binaries. Herdr App/core tracks agent state natively through OSC 7501 and does not install
+standalone TUI hook integrations. Herdr setup converts whole-directory skills links to local
+copies so updates do not write back through old symlinks. Re-running skips matching files and
+repairs drifted copies.
 
 Older setups linked `~/.claude` and `~/.codex` paths into those bundles. On macOS and
 Debian/Ubuntu, `setup.yml` (tags `symlinks` and `herdr`) runs `scripts/migrate-agent-links.sh`,
@@ -208,13 +207,14 @@ content is not in history is removed with a warning. Native Windows has no such 
 Herdr's own migration there needs readable link targets, so replace dangling links to the
 removed bundles by hand.
 
-On macOS and Debian/Ubuntu (including WSL), `setup.yml` configures installed
-Claude, Codex, Pi and Hermes profiles. It does not install agent CLIs. After
-upgrading Herdr, refresh its generated skills and integrations. Run this step
-through Ansible, inspect planned changes, or select individual harnesses:
+On macOS and Debian/Ubuntu (including WSL), `setup.yml` installs Herdr App and `herdr-core`
+(`hc`) and copies `skills/herdr-core/` to installed Claude, Codex, Pi, Hermes, OpenCode, and
+Antigravity (`agy`) profiles. It does not install agent CLIs. Run this step through Ansible,
+inspect planned changes, or select individual harnesses:
 
 ```bash
 ansible-playbook setup.yml --tags herdr
+bash scripts/install-herdr-app.sh --check
 bash scripts/install-herdr.sh --check
 bash scripts/install-herdr.sh
 bash scripts/install-herdr.sh pi hermes
@@ -228,37 +228,32 @@ be run separately, with optional `-Targets claude` or `-Targets codex`:
 .\windows\install-herdr.ps1
 ```
 
-Herdr App uses `herdr-core` and `hc`, with a separate server from standalone `herdr`. Its pinned mods and install steps are in [agent-setup/herdr-app](agent-setup/herdr-app/README.md). Agents use [backend-specific guides](agent-setup/universal/README.md#herdr); the `herdr` skill above covers the standalone TUI.
+Pinned Herdr App mods, prefix keys, and the focus layout live in [agent-setup/herdr-app](agent-setup/herdr-app/README.md).
+Agent routing rules live in [agent-setup/universal/README.md#herdr](agent-setup/universal/README.md#herdr).
 
-Start new agent sessions inside Herdr after installation. The skill requires
-`HERDR_ENV=1`, which Herdr sets in its managed panes. See the upstream
-[skill](https://herdr.dev/docs/agent-skill/) and
-[integration](https://herdr.dev/docs/integrations/) documentation.
-
-Windows agent setup also adds `Herdr.lnk` to your user Startup folder when Windows
-Terminal is installed. At sign-in it opens Herdr's default session in a new terminal
-window. Configure it separately with `./windows/set-herdr-autostart.ps1` (supports
+Windows agent setup also adds `Herdr.lnk` to your user Startup folder pointing directly to
+`herdr-app.exe`. Configure it separately with `./windows/set-herdr-autostart.ps1` (supports
 `-WhatIf`); remove the shortcut from `shell:startup` to disable it.
 
 **Windows Terminal** is installed by `bootstrap.ps1` and selected as the current user's
 default terminal by `windows.yml`. Its Dotfiles PowerShell profile uses the installed
 Nerd Font and shared theme. Use `-SkipTerminal` with `bootstrap.ps1` to omit its configuration.
 
-The Windows PowerShell profile includes tmux-style shortcuts backed by Herdr:
+The Windows PowerShell profile includes tmux-style shortcuts backed by Herdr App and `herdr-core` (`hc`):
 
 | Shortcut | Windows behavior |
 | --- | --- |
-| `tn <name>` | Create or attach to a named Herdr session |
-| `ta <name>` | Attach to an existing session |
-| `tls` | List sessions |
-| `tk <name>` | Stop a named session (does not delete its saved state) |
-| `tkill` | Stop the current Herdr server and its pane processes, with confirmation |
-| `tren` | Explain that this Herdr version cannot rename sessions |
-| `tnw` | Create and focus a tab in the caller's workspace |
-| `th` / `tv` | Split the caller's pane left/right or top/bottom, focusing the new pane |
+| `tn <name>` | Run a named terminal in `herdr-core` (`hc run --name <name>`) |
+| `ta <name>` | Attach to an existing terminal (`hc attach <name>`) |
+| `tls` | List live terminals (`hc ls`) |
+| `tk <name>` | Kill a named terminal (`hc kill <name>`) |
+| `tkill` | Stop the current `herdr-core` server and its terminals, with confirmation |
+| `tren` | Explain that `herdr-core` does not rename live terminals |
+| `tnw` | Open a new tab in the current Herdr App space (`herdr-app do tab.new`) |
+| `th` / `tv` | Split the current Herdr App pane right or down (`herdr-app do pane.split`) |
 | `tkp` | Exit the current shell, just like the Linux alias |
 
-`tnw`, `th`, and `tv` must run inside Herdr and preserve the shell's current directory.
+`tnw`, `th`, and `tv` must run inside Herdr App/core (`HC_TERMINAL_ID` set).
 Run `reload` in an existing PowerShell session, or open a new PowerShell terminal,
 to load profile changes. These shortcuts do not replace the Linux tmux aliases.
 

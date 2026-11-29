@@ -22,7 +22,6 @@ formulae:
     - fd
     - fzf
     - glow
-    - herdr
     - htop
     - ncdu
     - ripgrep

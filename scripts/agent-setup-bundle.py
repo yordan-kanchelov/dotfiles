@@ -54,15 +54,15 @@ def stage(selected, harness, output):
                 shutil.copytree(ROOT / component["payload"], output / "skills" / component["name"])
             continue
         marketplace = component["marketplaces"].get(harness)
-        hermes_plugin = harness == "hermes" and harness in component.get("hosts", [])
-        if not marketplace and not hermes_plugin:
+        direct_plugin = harness in ("hermes", "antigravity") and harness in component.get("hosts", [])
+        if not marketplace and not direct_plugin:
             continue
-        target = output / "plugins" / component["name"] if hermes_plugin else output / marketplace / "plugins" / component["name"]
+        target = output / "plugins" / component["name"] if direct_plugin else output / marketplace / "plugins" / component["name"]
         shutil.copytree(ROOT / component["payload"], target)
         overlay = component["overlays"].get(harness)
         if overlay:
             shutil.copytree(ROOT / overlay, target, dirs_exist_ok=True)
-        if hermes_plugin:
+        if direct_plugin:
             continue
         entry = {"name": component["name"], "source": "./plugins/" + component["name"]}
         if harness == "codex":
@@ -77,7 +77,7 @@ def stage(selected, harness, output):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--stage", choices=["claude", "codex", "hermes", "pi"], help="Assemble native plugin payloads and standalone skills without installing")
+    parser.add_argument("--stage", choices=["claude", "codex", "hermes", "pi", "antigravity"], help="Assemble native plugin payloads and standalone skills without installing")
     parser.add_argument("--output", type=Path, help="New directory for staged marketplaces")
     args = parser.parse_args()
     if bool(args.stage) != bool(args.output):

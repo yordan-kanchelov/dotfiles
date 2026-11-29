@@ -62,17 +62,15 @@ If `sloptrim` is already registered from upstream, keep that registration when i
 
 If `/sloptrim` is absent from the command menu, copy the upstream wrapper from `skills/sloptrim/install/sloptrim-command.md` to `$claude_config_home/commands/sloptrim.md`, creating the parent directory. Preserve any existing custom command. Restart Claude, run `/sloptrim doctor`, then save a prose file and check `/sloptrim show`. The doctor checks local dependencies; the saved-file check confirms hook delivery. Use the detector directly for docs and skills as described in the shared guide.
 
-## Add Herdr
+## Add Herdr App/core
 
-With Herdr installed, run from the repository root:
+With Herdr App and `herdr-core` (`hc`) installed, install the `herdr-core` skill from the repository root:
 
 ```sh
 bash scripts/install-herdr.sh claude
 ```
 
-The script refreshes the CLI-owned skill and integration while preserving unrelated settings. Follow the [shared Herdr guide](../universal/README.md#herdr) after upgrades.
-
-For Herdr App/core, copy the staged `skills/herdr-core/` to `$claude_config_home/skills/herdr-core/`, backing up an existing directory first. Merge the matching routing rules from [CLAUDE.md](CLAUDE.md). See the [App skill setup](../herdr-app/README.md#install-the-agent-skill).
+Or copy staged `skills/herdr-core/` to `$claude_config_home/skills/herdr-core/` using ordinary files, backing up any existing directory first. Merge the Herdr App/core rules from [CLAUDE.md](CLAUDE.md). Herdr App/core reads agent state natively through OSC 7501 and does not require standalone TUI hooks. See the [shared Herdr guide](../universal/README.md#herdr) and [App setup](../herdr-app/README.md).
 
 ## Verify
 

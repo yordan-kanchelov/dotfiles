@@ -80,12 +80,12 @@ Verify = run the playbook again and expect `changed=0`.
   own Node 24 through fnm, with launchers in `~/.local/bin`, because the CLI needs a newer Node than
   `node_version`. Registers its MCP server through `claude mcp add` and `codex mcp add` when those CLIs
   are installed. A copy already on `PATH` is left alone. Pi, Hermes and OpenCode are not configured.
-- `scripts/install-herdr.sh` and `windows/install-herdr.ps1` — release-matched Herdr skills and integrations. Unix setup detects installed Claude, Codex, Pi and Hermes; Windows agent setup includes Claude/Codex.
+- `scripts/install-herdr-app.sh`, `scripts/install-herdr.sh`, and `windows/install-herdr.ps1` — Herdr App + `herdr-core` (`hc`) installation and the `herdr-core` agent skill (routing to `hc --skill` and `herdr-app --skill`). Unix setup detects installed Claude, Codex, Pi, Hermes, OpenCode, and Antigravity (`agy`); Windows agent setup includes Claude and Codex.
 - `docs/adr/` — architecture decision records, one per area; the rationale that used to live in comments.
 - `scripts/check-comments.py` — the comment ratchet. `--list`, `--strip <paths>`, `--update` (lowers only);
   pinned upstream payloads are skipped by reading `agent-setup/*/sources.json`.
 - `files/secrets.template` — the `~/.secrets` template that setup copies.
-- `.config/` (nvim, ghostty, atuin, sheldon, yazi, herdr/config.toml, starship.toml), `zsh/`, `tmux/`, `xbindkeys/` — the linked content.
+- `.config/` (nvim, ghostty, atuin, sheldon, yazi, starship.toml), `zsh/`, `tmux/`, `xbindkeys/` — the linked content.
 
 ## Key Implementation Details
 
@@ -103,11 +103,12 @@ symlink is left alone, so a no-op run creates no backup directory. Parent direct
 `~/.secrets` (mode 600, sourced by `.zprofile` and `personal.bash`) is copied from `files/secrets.template` only when missing. Its
 template entries are commented out, so no placeholder is ever exported as a credential.
 
-Setup does not deploy repository Claude or Codex configuration. CLI installation and Herdr skills
-and integrations remain supported. Herdr setup migrates older settings and skills links to local
-copies before installing integrations. `scripts/migrate-agent-links.sh` (tags `symlinks`, `herdr`) first
-replaces any `~/.claude`/`~/.codex` link into the retired `claude/`/`codex/` bundles with a local copy
-restored from Git history, so upgraded machines keep their configuration.
+Setup does not deploy repository Claude or Codex configuration. CLI installation, Herdr App +
+`herdr-core` (`hc`), and the `herdr-core` agent skill remain supported. Herdr setup migrates older
+skills directory links to local copies before installing `skills/herdr-core/`.
+`scripts/migrate-agent-links.sh` (tags `symlinks`, `herdr`) first replaces any `~/.claude`/`~/.codex`
+link into the retired `claude/`/`codex/` bundles with a local copy restored from Git history, so
+upgraded machines keep their configuration.
 
 ### Sudo
 Play default is `become: false`. Only the apt, login-shell and Linuxbrew-prefix tasks (and the desktop apt

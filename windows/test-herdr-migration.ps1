@@ -14,24 +14,20 @@ try {
     [IO.File]::WriteAllText((Join-Path $source 'existing.txt'), 'preserve')
     $stub = @'
 using System;
-public class HerdrMigrationFixture {
+public class HerdrCoreFixture {
     public static int Main(string[] args) {
-        if (args.Length == 1 && args[0] == "--skill") {
-            Console.WriteLine("fixture-skill"); return 0;
+        if (args.Length == 1 && args[0] == "--version") {
+            Console.WriteLine("hc 0.1.22"); return 0;
         }
-        if (args.Length == 2 && args[0] == "integration" && args[1] == "status") {
-            Console.WriteLine("claude: current (fixture)");
-            Console.WriteLine("codex: current (fixture)"); return 0;
-        }
-        return 1;
+        return 0;
     }
 }
 '@
-    $sourceFile = Join-Path $fixture 'herdr.cs'
+    $sourceFile = Join-Path $fixture 'hc.cs'
     [IO.File]::WriteAllText($sourceFile, $stub)
     $compiler = Join-Path $env:WINDIR 'Microsoft.NET\Framework\v4.0.30319\csc.exe'
-    & $compiler /nologo /target:exe (('/out:') + (Join-Path $bin 'herdr.exe')) $sourceFile
-    if ($LASTEXITCODE -ne 0) { throw 'Could not compile the isolated Herdr fixture.' }
+    & $compiler /nologo /target:exe (('/out:') + (Join-Path $bin 'hc.exe')) $sourceFile
+    if ($LASTEXITCODE -ne 0) { throw 'Could not compile the isolated hc fixture.' }
     $env:Path = $bin + ';' + $env:Path
     $skills = Join-Path $env:USERPROFILE '.claude\skills'
     New-Item -ItemType Junction -Path $skills -Target $source | Out-Null
@@ -52,7 +48,8 @@ public class HerdrMigrationFixture {
     if (-not $first.changed -or $moveState.Count -ne 1) { throw 'Migration did not move the staged directory.' }
     if ((Get-Item -LiteralPath $skills).LinkType) { throw 'Skills remain a junction.' }
     if ([IO.File]::ReadAllText((Join-Path $skills 'existing.txt')) -cne 'preserve') { throw 'Migration lost an existing skill.' }
-    if (Test-Path -LiteralPath (Join-Path $source 'herdr')) { throw 'Migration wrote through the junction.' }
+    if (-not (Test-Path -LiteralPath (Join-Path $skills 'herdr-core\SKILL.md'))) { throw 'Missing migrated herdr-core skill.' }
+    if (Test-Path -LiteralPath (Join-Path $source 'herdr-core')) { throw 'Migration wrote through the junction.' }
     if (@(Get-ChildItem -LiteralPath $env:USERPROFILE -Force).Count -ne 1) { throw 'Temporary staging was not cleaned up.' }
     $repeat = & $installer -Targets claude -OutputJson | ConvertFrom-Json
     if ($repeat.changed -or $repeat.planned.Count -or $moveState.Count -ne 1) { throw 'Repeated migration changed the profile.' }

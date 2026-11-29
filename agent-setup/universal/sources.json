@@ -12,7 +12,8 @@
       "overlays": {
         "claude": "claude/plugins/agent-skills",
         "codex": "codex/plugins/agent-skills",
-        "hermes": "hermes/plugins/agent-skills"
+        "hermes": "hermes/plugins/agent-skills",
+        "antigravity": "antigravity/plugins/agent-skills"
       },
       "artifacts": [
         {
@@ -34,6 +35,11 @@
           "path": "hermes/plugins/agent-skills",
           "tree_sha256": "901d69ac4f5abcf4a2fc27468a976c11071bbb0e0e6929a7ff7a127093c4fd2f",
           "file_count": 1
+        },
+        {
+          "path": "antigravity/plugins/agent-skills",
+          "tree_sha256": "fe565da33431157bda7ee66f9962d8f60cef0c3fa81dff4df8fac6a6bd4991e3",
+          "file_count": 1
         }
       ],
       "skill_count": 25,
@@ -44,10 +50,12 @@
       "hosts": [
         "claude",
         "codex",
-        "hermes"
+        "hermes",
+        "antigravity"
       ],
       "adaptations": {
-        "hermes": "Root plugin.json adds the schema identifier required by the installed native plugin validator; skill bodies and shared references remain unchanged."
+        "hermes": "Root plugin.json adds the schema identifier required by the installed native plugin validator; skill bodies and shared references remain unchanged.",
+        "antigravity": "Root plugin.json declares the native Antigravity plugin manifest; skill bodies, subagents, and shared references remain unchanged."
       }
     },
     {
@@ -60,7 +68,8 @@
       "payload": "universal/plugins/mattpocock-skills",
       "overlays": {
         "claude": "claude/plugins/mattpocock-skills",
-        "codex": "codex/plugins/mattpocock-skills"
+        "codex": "codex/plugins/mattpocock-skills",
+        "antigravity": "antigravity/plugins/mattpocock-skills"
       },
       "artifacts": [
         {
@@ -77,13 +86,23 @@
           "path": "codex/plugins/mattpocock-skills",
           "tree_sha256": "4359cf6eb5dddad759f6afc62df8621359ca221e332a6d9ae5670c2448fccdb6",
           "file_count": 1
+        },
+        {
+          "path": "antigravity/plugins/mattpocock-skills",
+          "tree_sha256": "d97700c2dff1335a6bab8ceb8f5fa68b88654564c93f6b8d921135729b264869",
+          "file_count": 1
         }
       ],
       "skill_count": 27,
       "marketplaces": {
         "claude": "reviewed-agent-pins",
         "codex": "mattpocock"
-      }
+      },
+      "hosts": [
+        "claude",
+        "codex",
+        "antigravity"
+      ]
     },
     {
       "name": "ponytail",
@@ -95,7 +114,8 @@
       "payload": "universal/plugins/ponytail",
       "overlays": {
         "claude": "claude/plugins/ponytail",
-        "codex": "codex/plugins/ponytail"
+        "codex": "codex/plugins/ponytail",
+        "antigravity": "antigravity/plugins/ponytail"
       },
       "artifacts": [
         {
@@ -112,13 +132,23 @@
           "path": "codex/plugins/ponytail",
           "tree_sha256": "bd1f1097a0afe380161a69fab6ecaa470e4f12b2bcf93a7eda243a3479adfb68",
           "file_count": 1
+        },
+        {
+          "path": "antigravity/plugins/ponytail",
+          "tree_sha256": "6ab1c715a09ef1dbe727c7909ae7fb9764e07d45305212adbf5ad6e68bfb14e4",
+          "file_count": 1
         }
       ],
       "skill_count": 6,
       "marketplaces": {
         "claude": "ponytail",
         "codex": "ponytail"
-      }
+      },
+      "hosts": [
+        "claude",
+        "codex",
+        "antigravity"
+      ]
     },
     {
       "name": "unslop",
@@ -144,7 +174,8 @@
         "claude",
         "codex",
         "hermes",
-        "pi"
+        "pi",
+        "antigravity"
       ]
     },
     {
@@ -170,7 +201,8 @@
         "claude",
         "codex",
         "hermes",
-        "pi"
+        "pi",
+        "antigravity"
       ],
       "notes": "Unchanged upstream skill, detector, references, hooks, command wrapper, Cursor rule, and Claude marketplace. Claude registers the staged skill root as a native marketplace; other hosts install it as a loose skill."
     },
@@ -196,7 +228,10 @@
       "marketplaces": {},
       "hosts": [
         "claude",
-        "codex"
+        "codex",
+        "hermes",
+        "pi",
+        "antigravity"
       ],
       "upstream_path": "skills/herdr-core"
     }
