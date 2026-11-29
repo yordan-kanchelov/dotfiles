@@ -40,7 +40,7 @@ run_links() {
 
 mkdir -p "$fixture/profile"
 run_links
-[[ -L "$fixture/profile/.zshrc" ]]
+[[ -f "$fixture/profile/.zshrc" && ! -L "$fixture/profile/.zshrc" ]]
 [[ ! -e "$fixture/profile/.claude" && ! -L "$fixture/profile/.claude" ]]
 [[ ! -e "$fixture/profile/.codex" && ! -L "$fixture/profile/.codex" ]]
 mkdir -p "$fixture/profile/.claude" "$fixture/profile/.codex"

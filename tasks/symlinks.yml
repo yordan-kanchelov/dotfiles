@@ -13,21 +13,21 @@
     label: "{{ item.dest }}"
   register: link_stat
 
-- name: Back up whatever is in the way
-  ansible.builtin.shell: >
-    mkdir -p "{{ backup_dir }}" &&
-    mv "{{ home }}/{{ item.item.dest }}" "{{ backup_dir }}/{{ item.item.dest | replace('/', '_') }}.bak"
+- name: Remove old links into the repo
+  ansible.builtin.command:
+    argv: [rm, "{{ home }}/{{ item.item.dest }}"]
   loop: "{{ link_stat.results }}"
   loop_control:
     label: "{{ item.item.dest }}"
-  when: item.stat.exists and not (item.stat.islnk and item.stat.lnk_target == dotfiles ~ '/' ~ item.item.src)
+  when: item.stat.islnk | default(false) and item.stat.lnk_target == dotfiles ~ '/' ~ item.item.src
   changed_when: true
 
-- name: Link
-  ansible.builtin.file:
-    src: "{{ dotfiles }}/{{ item.src }}"
+- name: Copy what is missing
+  ansible.builtin.copy:
+    src: "{{ dotfiles }}/{{ item.src }}{{ '/' if (dotfiles ~ '/' ~ item.src) is directory else '' }}"
     dest: "{{ home }}/{{ item.dest }}"
-    state: link
+    force: false
+    mode: preserve
   loop: "{{ links }}"
   loop_control:
     label: "{{ item.dest }}"

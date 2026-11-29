@@ -4,7 +4,9 @@ This file provides guidance to coding agents (Claude Code, Codex, etc.) when wor
 
 ## Live machine updates
 
-When changing a configuration or instruction in this repo, apply the matching change to the current machine unless the user asks for repo-only changes. Use the existing install or symlink workflow. Merge agent instructions and settings into the active user profile. Back up regular files before editing. Preserve credentials, permissions, model choices, and unrelated settings. Verify the live result and report anything that could not be applied.
+When changing a configuration or instruction in this repo, apply the matching change to the current machine unless the user asks for repo-only changes. Use the existing install workflow. Merge agent instructions and settings into the active user profile. Back up regular files before editing. Preserve credentials, permissions, model choices, and unrelated settings. Verify the live result and report anything that could not be applied.
+
+Deployed dotfiles are copies, not links, so each machine keeps its own edits. Installers add lines such as the Antigravity CLI's PATH export to the live copy only. After editing a deployed file in the repo, merge the same change into its live copy on this machine. Keep the live copy's machine-local lines and never overwrite it with the repo version. Do not commit machine-local lines, absolute home paths, or installer additions unless the user asks. Run `diff <repo file> <live file>` to tell repo changes from local ones.
 
 ## No code comments
 
@@ -48,13 +50,13 @@ Verify = run the playbook again and expect `changed=0`.
 
 ## Architecture & Key Components
 
-- `setup.yml` — the play. Holds the symlink allowlist (`dotfile_links`), the backup dir, the per-task
+- `setup.yml` — the play. Holds the dotfile allowlist (`dotfile_links`), the backup dir, the per-task
   `tool_env` (brew/fnm/tmux on PATH within the run), and the ordered tasks with their tags. Per-OS values come
   from `vars/{{ ansible_os_family }}.yml` (or `vars/Omarchy.yml`) via an `include_vars` pre_task.
 - `vars/Darwin.yml`, `vars/Debian.yml` — brew prefix, fonts dir, the flattened formula list. Debian
   also holds the apt package list and the formulae brew must not install on Linux.
-- `tasks/symlinks.yml` — `stat` → move anything in the way to `~/.dotfiles_backup/<timestamp>/` → `file state=link`.
-  Parametrised on `links`; imported from `setup.yml` and again from `tasks/desktop.yml` for the xbindkeys files.
+- `tasks/symlinks.yml` — `stat` → remove old links into the repo → copy whatever is missing (`force: false`).
+  Parametrised on `links`; imported from `setup.yml`, `tasks/omarchy.yml` and `tasks/desktop.yml` (xbindkeys files).
 - `tasks/debian.yml` — apt, zsh as login shell, Homebrew on Linux (the prefix is pre-created user-owned so the
   installer never calls sudo), ollama upstream build + systemd user unit (tag `ollama`).
 - `tasks/become.yml` — imported as a pre_task (tag `always`): on Debian-family hosts that ship
@@ -63,7 +65,7 @@ Verify = run the playbook again and expect `changed=0`.
 - `tasks/wsl.yml` — WSL only (tag `wsl`): systemd and the default user in `/etc/wsl.conf`, other settings kept.
 - `tasks/omarchy.yml` — Omarchy only (detected from `ID=omarchy` in `/etc/os-release`; Ansible itself reports
   Archlinux). Keeps Omarchy's Bash/prompt/theme/nvim/tmux defaults and layers on top: pacman `atuin` +
-  `bash-preexec`, links `omarchy/bash/personal.bash` and `omarchy/tmux/tmux.conf` under `~/.config/dotfiles/`,
+  `bash-preexec`, copies `omarchy/bash/personal.bash` and `omarchy/tmux/tmux.conf` under `~/.config/dotfiles/`,
   and sources them from `blockinfile` blocks at the end of `~/.bashrc` and `~/.config/tmux/tmux.conf`. TPM
   lives in `~/.config/tmux/plugins`. The legacy tasks are gated on `is_legacy_platform`.
 - `tasks/desktop.yml` — Ulauncher (PPA), Ghostty (apt or community .deb), Bitwarden and draw.io (upstream
@@ -85,18 +87,18 @@ Verify = run the playbook again and expect `changed=0`.
 - `scripts/check-comments.py` — the comment ratchet. `--list`, `--strip <paths>`, `--update` (lowers only);
   pinned upstream payloads are skipped by reading `agent-setup/*/sources.json`.
 - `files/secrets.template` — the `~/.secrets` template that setup copies.
-- `.config/` (nvim, ghostty, atuin, sheldon, yazi, starship.toml), `zsh/`, `tmux/`, `xbindkeys/` — the linked content.
+- `.config/` (nvim, ghostty, atuin, sheldon, yazi, starship.toml), `zsh/`, `tmux/`, `xbindkeys/` — the copied content.
 
 ## Key Implementation Details
 
-### Symlink Strategy
-Symlinks from `$HOME` into the repo with absolute targets, e.g. `~/.zshrc → ~/dotfiles/zsh/.zshrc`,
-`~/.config/nvim → ~/dotfiles/.config/nvim`. The list is an explicit allowlist — never glob `~/.claude` or
+### Copy Strategy
+Copies from the repo into `$HOME`, e.g. `zsh/.zshrc → ~/.zshrc`, `.config/nvim → ~/.config/nvim`. The list is an explicit allowlist — never glob `~/.claude` or
 `~/.codex`, they are dominated by machine state and credentials.
 
 ### Conflict Handling
-Always backup-then-link; there are no interactive or append modes. A target that already is the exact
-symlink is left alone, so a no-op run creates no backup directory. Parent directories are created without a
+Setup never overwrites an existing file: a missing file is copied, and a directory only gains files it lacks.
+An old link into the repo is replaced by a copy. Repo changes reach a set-up machine only through the
+live-update rule at the top of this file. Parent directories are created without a
 `mode` so pre-existing dirs keep theirs.
 
 ### Copy-if-absent Files
@@ -120,12 +122,12 @@ tasks) use `become: true`; run with `-K` on Linux. macOS needs no sudo.
 `--skip-tags packages` is the configs-only run.
 
 ### Testing
-`bash scripts/test-agent-config.sh` runs only the symlink tasks against temporary homes and
+`bash scripts/test-agent-config.sh` runs only the dotfile copy tasks against temporary homes and
 checks that Claude and Codex configuration stays absent or unchanged. The Windows workflow's
 Ansible syntax job runs this regression check without installing tools through setup.
 
-The other regression scripts need no provisioning either: `scripts/test-herdr.sh` (installer against a mock
-`herdr`), `scripts/test-sync-worktrees.sh` (installer against mock `fnm`, `claude` and `codex`),
+The other regression scripts need no provisioning either: `scripts/test-herdr.sh` (installers against mock
+`hc`, `herdr-core` and `herdr-app`), `scripts/test-sync-worktrees.sh` (installer against mock `fnm`, `claude` and `codex`),
 `scripts/test-agent-migration.sh`, `scripts/test-bootstrap-sudo.sh` and
 `scripts/test-wsl-bootstrap.sh` (both need `TMPDIR` set), `scripts/test-ansible-facts.py` (rejects injected
 `ansible_*` fact aliases in every play, including the ones under `.github/`), and

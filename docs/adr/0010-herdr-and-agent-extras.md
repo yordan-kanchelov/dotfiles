@@ -8,16 +8,14 @@ Herdr replaces tmux for agent work, on Unix and on native Windows. `agent-setup/
 
 ## Decision
 
-### Herdr TUI (`.config/herdr/config.toml`, `windows/profile.ps1`)
+### Herdr TUI (retired)
 
-- Key bindings follow tmux muscle memory: prefix `ctrl+space`, a tab is a window and a workspace is a session. On Windows the profile defines the familiar tmux shortcuts as functions backed by native Herdr.
-- Herdr saves and restores layout, pane directories and focus by itself. `resume_agents_on_restore` resumes each supported agent's exact conversation through its Herdr integration.
-- `pane_history` matches tmux-resurrect's capture-pane-contents behaviour after a server restart. Ordinary commands (dev servers, SSH, Neovim) still need a manual restart.
+- The standalone Herdr TUI is no longer installed or configured. Setup installs Herdr App and `herdr-core` (`hc`) through `scripts/install-herdr-app.sh`, and `scripts/install-herdr.sh` installs only the `herdr-core` router skill. `.config/herdr/config.toml` and the `herdr` Homebrew formula are gone. On Windows, `windows/profile.ps1` backs the familiar tmux shortcuts with `hc`.
 
 ### Herdr App prefix mod (`agent-setup/herdr-app/local-mods/prefix/`)
 
-- Prefix mode behaves as in the Herdr TUI: it shows a hint and takes the next key. There is no timeout, and no key reaches the terminal. Esc or any unmapped key cancels.
-- `keys.js` maps the key after the prefix to `[command, args]`. It repeats `.config/herdr/config.toml` on top of the Herdr TUI's defaults. Keeping the two in sync: [yordan-kanchelov/dotfiles#28](https://github.com/yordan-kanchelov/dotfiles/issues/28).
+- Prefix mode behaves like a tmux prefix: it shows a hint and takes the next key. There is no timeout, and no key reaches the terminal. Esc or any unmapped key cancels.
+- `keys.js` maps the key after the prefix to `[command, args]` and is the only copy of that map. `keys.json` binds the prefix itself to `ctrl-space`.
 - Shifted punctuation arrives as, for example, keystroke `shift-5` with `key_char` `%`. Only unmodified or Shift-only keys fall back to `key_char`, so `ctrl-x` cancels instead of matching `x`.
 
 ### open-in-editor Claude mod (`agent-setup/claude/mods/open-in-editor/`)
@@ -37,4 +35,4 @@ Herdr replaces tmux for agent work, on Unix and on native Windows. `agent-setup/
 
 ## Consequences
 
-When you change a Herdr key binding in `config.toml`, change `keys.js` too, until the duplication is removed.
+Change prefix bindings in `keys.js` only. There is no TUI config left to keep in sync.

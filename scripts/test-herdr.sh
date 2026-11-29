@@ -66,7 +66,6 @@ for mode in install check; do
   [[ ! -s "$fixture/no-agent-$mode" && ! -e "$fixture/no-agent-profile" ]]
 done
 
-# Legacy symlinked skills directory is copied locally without mutating target.
 echo tmux > "$fixture/repo/skills/tmux/SKILL.md"
 ln -s "$fixture/repo/skills" "$HOME/.claude/skills"
 "$BASH" "$installer" --check claude codex > "$fixture/preview"
@@ -85,7 +84,6 @@ cmp -s "$source_dir/SKILL.md" "$HOME/.codex/skills/herdr-core/SKILL.md"
 cmp -s "$source_dir/LICENSE" "$HOME/.codex/skills/herdr-core/LICENSE"
 [[ -z "$("$BASH" "$installer" claude codex)" ]]
 
-# Symlinks at skills/herdr-core/ or skills/herdr-core/SKILL.md are replaced without modifying external targets.
 mkdir -p "$fixture/external-skill"
 echo 'external-dir-sentinel' > "$fixture/external-skill/SKILL.md"
 rm -rf "$HOME/.codex/skills/herdr-core"
@@ -105,13 +103,11 @@ grep -q 'changed: codex herdr-core skill' "$fixture/file-link-repair"
 [[ "$(cat "$fixture/external-skill/external-SKILL.md")" == 'external-file-sentinel' ]]
 cmp -s "$source_dir/SKILL.md" "$HOME/.codex/skills/herdr-core/SKILL.md"
 
-# Drift in installed SKILL.md is repaired on re-run.
 echo stale > "$HOME/.codex/skills/herdr-core/SKILL.md"
 "$BASH" "$installer" codex > "$fixture/repair"
 grep -q 'changed: codex herdr-core skill' "$fixture/repair"
 cmp -s "$source_dir/SKILL.md" "$HOME/.codex/skills/herdr-core/SKILL.md"
 
-# Redirected profiles and six-agent autodetection.
 export PI_CODING_AGENT_DIR="$fixture/pi profile"
 export HERMES_HOME="$fixture/hermes profile"
 export CLAUDE_CONFIG_DIR="$fixture/claude profile"
@@ -139,7 +135,6 @@ done
 [[ ! -e "$HOME/.pi" && ! -e "$HOME/.hermes" && ! -e "$HOME/.config/opencode" && ! -e "$HOME/.gemini" ]]
 [[ -z "$("$BASH" "$installer")" ]]
 
-# Default profile paths when env vars are empty.
 HOME="$fixture/default-profile" CLAUDE_CONFIG_DIR='' CODEX_HOME='' PI_CODING_AGENT_DIR='' HERMES_HOME='' OPENCODE_CONFIG_DIR='' XDG_CONFIG_HOME='' ANTIGRAVITY_CONFIG_DIR='' \
   "$BASH" "$installer" pi hermes opencode agy > "$fixture/default-install"
 cmp -s "$source_dir/SKILL.md" "$fixture/default-profile/.pi/agent/skills/herdr-core/SKILL.md"

@@ -71,12 +71,10 @@ try { tren old new; throw 'Expected unsupported rename to fail.' } catch {
 if ($script:calls.Count) { throw 'tren unexpectedly invoked Herdr.' }
 $oldTerminalId = $env:HC_TERMINAL_ID
 try {
-    # Caller t42 is in unfocused s-caller / p12; shortcuts must target s-caller and p12 explicitly.
     $env:HC_TERMINAL_ID = 't42'
     Assert-Call { tnw } @('herdr-app', 'do', 'tab.new', '--space', 's-caller', '--folder', (Get-Location).Path)
     Assert-Call { th } @('herdr-app', 'do', 'pane.split', '--direction', 'right', '--pane', 'p12')
     Assert-Call { tv } @('herdr-app', 'do', 'pane.split', '--direction', 'down', '--pane', 'p12')
-    # Unknown caller terminal must fail instead of falling back to focused pane/space.
     $env:HC_TERMINAL_ID = 't-missing'
     foreach ($name in @('tnw', 'th', 'tv')) {
         $script:calls = @()

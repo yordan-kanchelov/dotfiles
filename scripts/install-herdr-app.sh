@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# Install Herdr App and herdr-core (hc) when missing.
 set -euo pipefail
 check=false
 if [[ "${1:-}" == --check ]]; then check=true; shift; fi

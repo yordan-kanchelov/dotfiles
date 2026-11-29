@@ -334,7 +334,7 @@ in this repository. A family that is already installed is left as it is.
 |---|---|
 | Everything | `ansible-playbook setup.yml -K` (`-K` only on Linux) |
 | Configs only, no packages | `ansible-playbook setup.yml --skip-tags packages` |
-| Just the symlinks / fonts / tmux / secrets | `ansible-playbook setup.yml --tags symlinks` (or `fonts`, `tmux`, `secrets`) |
+| Just the dotfile copies / fonts / tmux / secrets | `ansible-playbook setup.yml --tags symlinks` (or `fonts`, `tmux`, `secrets`) |
 | Skip the 1.4 GB ollama build (Linux) | `ansible-playbook setup.yml -K --skip-tags ollama` |
 | Refresh Herdr's skill and integrations for installed agents | `ansible-playbook setup.yml --tags herdr` |
 | sync-worktrees and its MCP server for Claude Code and Codex | `ansible-playbook setup.yml --tags sync-worktrees` |
@@ -345,7 +345,7 @@ in this repository. A family that is already installed is left as it is.
 
 `./bootstrap.sh` passes extra arguments through, so `./bootstrap.sh --tags symlinks` works too.
 
-Existing files in the way of a symlink are moved to `~/.dotfiles_backup/<timestamp>/` first. There is no interactive prompting — the playbook always backs up, then links.
+Dotfiles are copied into `$HOME`, not linked, and only when missing. Existing files are never overwritten, so per-machine edits (installer PATH lines, local tweaks) stay put. Older links into the repo are replaced by copies. To pick up a later repo change on a set-up machine, merge it into the live file by hand.
 
 ## Configuration
 
@@ -359,12 +359,12 @@ Existing files in the way of a symlink are moved to `~/.dotfiles_backup/<timesta
 .
 ├── bootstrap.sh          # Installs Ansible, runs setup.yml
 ├── bootstrap.ps1         # Native Windows setup, then Ubuntu/WSL through windows/setup-wsl.ps1
-├── setup.yml             # The playbook: symlink allowlist, package/font/tmux/secrets tasks
+├── setup.yml             # The playbook: dotfile allowlist, package/font/tmux/secrets tasks
 ├── windows.yml           # Run from WSL: native Windows agent CLIs, Tailscale, default terminal
 ├── requirements.yml      # The community.general collection the playbook needs
 ├── tasks/
 │   ├── become.yml        # Classic sudo for Ansible where sudo-rs is the default (Ubuntu 26.04)
-│   ├── symlinks.yml      # Backup-then-link
+│   ├── symlinks.yml      # Copy dotfiles that are missing
 │   ├── wsl.yml           # /etc/wsl.conf: systemd and default user
 │   ├── debian.yml        # apt, zsh login shell, Homebrew on Linux, ollama
 │   ├── omarchy.yml       # Omarchy: pacman packages, Bash/tmux layers, TPM
@@ -386,8 +386,7 @@ Existing files in the way of a symlink are moved to `~/.dotfiles_backup/<timesta
 │   ├── ghostty/          # Ghostty terminal
 │   ├── atuin/            # Shell history
 │   ├── sheldon/          # Zsh plugin manager
-│   ├── yazi/             # Terminal file manager
-│   └── herdr/            # Herdr TUI keys and session settings
+│   └── yazi/             # Terminal file manager
 ├── zsh/                  # .zprofile, .zshrc, .zshrc.core
 ├── omarchy/              # Bash and tmux layers on top of Omarchy's defaults
 ├── tmux/                 # .tmux.conf

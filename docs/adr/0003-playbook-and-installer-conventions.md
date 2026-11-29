@@ -14,12 +14,14 @@ Status: Accepted, 2026-11-20
 - Omarchy is detected from `ID=omarchy` in `/etc/os-release`, because Ansible reports it as plain Archlinux.
 - `tool_env` puts brew, fnm and tmux on PATH for the tasks that call them. Those tools are needed during this run, not only after the next login.
 
-### Symlinks (`setup.yml`, `tasks/symlinks.yml`)
+### Dotfile copies (`setup.yml`, `tasks/symlinks.yml`)
 
 - `dotfile_links` is an explicit allowlist. Never glob `~/.claude` or `~/.codex`: they hold machine state, caches and credentials.
-- Each `links` entry is `src` relative to the repository and `dest` relative to `$HOME`. The same task file is imported from `setup.yml` and again from `tasks/desktop.yml`.
+- Each `links` entry is `src` relative to the repository and `dest` relative to `$HOME`. The same task file is imported from `setup.yml`, `tasks/omarchy.yml` and `tasks/desktop.yml`. The file name and the `symlinks` tag are historical; renaming them would break callers and CI for no gain.
 - Parent directories are created without a `mode`. Most of them already exist and must keep their current mode, and the umask default suits the rest.
-- Anything at the destination that is not already the exact link is moved into a timestamped backup first. That covers a file, a directory, and a dangling or wrong link. This step must run before `file state=link`, which refuses to replace a real directory. The `mkdir` of the backup directory sits inside the gated task, so a no-op run leaves no empty backup directory behind.
+- Entries are copied, not linked, so installers and per-machine edits (such as the Antigravity CLI's PATH export) stay on the machine instead of writing into the checkout. Copies use `force: false`: an existing file is never overwritten, and a directory only gains files it lacks. Repo changes reach a machine that is already set up only through the live-update rule in `AGENTS.md`.
+- A destination that is exactly the old link into the repository is removed with plain `rm`, which unlinks without touching the target, and the copy takes its place. Any other link or file is left alone.
+- A directory source gets a trailing slash so `copy` puts its contents into `dest` instead of nesting `dest/<name>`. `mode: preserve` keeps the executable bit on the xbindkeys scripts.
 
 ### Secrets (`setup.yml`, `files/secrets.template`)
 
@@ -42,7 +44,7 @@ Status: Accepted, 2026-11-20
 
 ### Omarchy (`tasks/omarchy.yml`)
 
-- Omarchy keeps its own Bash, prompt, theme and tmux defaults. Each personal layer is a repository file linked under `~/.config/dotfiles` and sourced from a marked block at the end of the file Omarchy owns. Omarchy updates to those files keep working, and removing the block undoes the layer.
+- Omarchy keeps its own Bash, prompt, theme and tmux defaults. Each personal layer is a repository file copied under `~/.config/dotfiles` and sourced from a marked block at the end of the file Omarchy owns. Omarchy updates to those files keep working, and removing the block undoes the layer.
 - Omarchy creates `~/.config/tmux/tmux.conf` on install, and the play restores it if it has gone missing.
 - TPM's `install_plugins` asks the running tmux server where plugins go. The play therefore starts a private server that loads the config fresh, instead of using the server the user is working in. Its `TMUX_TMPDIR` is a short `mktemp` path, because socket paths are limited to about 100 characters.
 
