@@ -97,6 +97,10 @@ clean_dev_caches() {
   npm cache clean --force
   echo "Pruning pnpm store..."
   pnpm store prune
+  if command -v uv >/dev/null 2>&1; then
+    echo "Cleaning uv cache..."
+    uv cache clean
+  fi
   echo "Caches cleaned and pruned!"
   printf "Run 'docker system prune -f --volumes'? This deletes stopped containers AND their volumes [y/N] "
   read -r reply
