@@ -89,12 +89,6 @@ Revision `2e8ebb3cdc236a679d4e9ccdaa3a28c5098b8fe9`. Used by claude and codex fo
 
 - `herdr-core`
 
-## sloptrim (1)
-
-Version 0.9.6. Used by claude, codex, hermes, pi.
-
-- `sloptrim`
-
 ## chrome-devtools-mcp (7)
 
 Version 1.12.0. Used by claude.

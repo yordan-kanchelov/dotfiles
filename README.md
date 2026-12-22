@@ -2,7 +2,7 @@
 
 Terminal setup for macOS, Debian/Ubuntu (incl. Linux Mint) and Omarchy, installed and kept in sync by one Ansible playbook.
 
-For agent plugins, skills, and global prose instructions, start at [agent-setup/README.md](agent-setup/README.md). That bundle includes pinned Sloptrim setup for Claude, Codex, Hermes, and Pi. Stage and install it separately; the Ansible playbook does not deploy or link agent profiles.
+For agent plugins, skills, and global prose instructions, start at [agent-setup/README.md](agent-setup/README.md). Stage and install it separately; the Ansible playbook does not deploy or link agent profiles.
 
 ## Features
 

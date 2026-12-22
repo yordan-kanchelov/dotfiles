@@ -62,21 +62,21 @@ bash scripts/install-herdr.sh pi
 
 The script refreshes the CLI-owned skill and integration while preserving unrelated settings. Follow the [shared Herdr guide](../universal/README.md#herdr) after upgrades.
 
-## Install Sloptrim and Unslop
+## Install Unslop
 
-Stage the prose skills from the repository root into a new directory:
+Stage the prose skill from the repository root into a new directory:
 
 ```sh
 pi_stage="$HOME/.local/share/agent-setup/pi"
 python3 scripts/agent-setup-bundle.py --stage pi --output "$pi_stage"
 ```
 
-Copy `$pi_stage/skills/sloptrim/` into `${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/skills/sloptrim/` as ordinary files. Preserve existing packages and settings. Keep the detector, pattern reference, and license files together. Also copy `$pi_stage/skills/unslop/` into the same profile's `skills/unslop/` directory. Use `unslop` to revise prose before checking it with Sloptrim. Pi loads these as skills; Claude hooks are not registered.
+Copy `$pi_stage/skills/unslop/` into `${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/skills/unslop/` as ordinary files. Preserve existing packages and settings.
 
-Merge all rules from [Codex's AGENTS.md](../codex/AGENTS.md) into `${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/AGENTS.md`. Preserve other user guidance. Restart Pi or use `/reload`, then confirm `/skill:sloptrim` is available. Run `python3 "$HOME/.pi/agent/skills/sloptrim/scripts/detect.py" README.md`, adjusting for a redirected profile, and confirm a numeric `_metrics.ai_tell_score`.
+Merge all rules from [Codex's AGENTS.md](../codex/AGENTS.md) into `${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/AGENTS.md`. Preserve other user guidance. Restart Pi or use `/reload`, then confirm `/skill:unslop` is available.
 
 ## Verify and refresh the inventory
 
-Run `pi list` to check the three package declarations. Check installed versions in each package's `package.json`; `pi list` shows configured sources. Confirm the Herdr bridge exists in the profile's `extensions/` directory. After restarting Pi, check the loaded extension list and try `/mcp`, `/vimmode`, and `/ponytail`. Confirm Sloptrim and Unslop are available as skills.
+Run `pi list` to check the three package declarations. Check installed versions in each package's `package.json`; `pi list` shows configured sources. Confirm the Herdr bridge exists in the profile's `extensions/` directory. After restarting Pi, check the loaded extension list and try `/mcp`, `/vimmode`, and `/ponytail`. Confirm Unslop is available as a skill.
 
 When refreshing this snapshot, update its date, observed versions, and install commands together. Record source identifiers and resource filters. Keep machine-specific paths, npm registry settings, MCP credentials, and session data on the destination machine.
