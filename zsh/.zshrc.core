@@ -1,40 +1,19 @@
 #!/usr/bin/env zsh
 
-# ============================================
-# CORE ZSH CONFIGURATION
-# Interactive shell settings: plugins, prompt, aliases, functions
-# Environment setup is in .zprofile
-# ============================================
-
-# Increase function nesting limit
 FUNCNEST=1000
 
-# herdr passes OSC 8 links through, but its TERM_PROGRAM is unknown to
-# supports-hyperlinks, so Claude Code would print each link's URL after it.
 [[ $TERM_PROGRAM == herdr ]] && export FORCE_HYPERLINK=1
 
-# ============================================
-# HISTORY
-# Atuin has its own DB; this feeds zsh-autosuggestions
-# ============================================
 HISTFILE=~/.zsh_history
 HISTSIZE=50000
 SAVEHIST=50000
 setopt inc_append_history hist_ignore_dups hist_ignore_space
 
-# ============================================
-# PLUGIN MANAGER (sheldon)
-# ============================================
-eval "$(sheldon source)"
+if command -v sheldon &> /dev/null; then
+  eval "$(sheldon source)"
+fi
 
-# ============================================
-# COMPLETIONS
-# ============================================
 autoload -Uz compinit
-# -u skips compaudit permission checks (single-user machine, no need).
-# The (#q...) glob qualifier only expands under extendedglob — without it the
-# test is a literal non-empty string, always true, and every shell start pays
-# the full dump rebuild. Anonymous function keeps the setopt local.
 () {
   setopt localoptions extendedglob
   if [[ -n ${HOME}/.zcompdump(#qN.mh+24) ]]; then
@@ -44,26 +23,12 @@ autoload -Uz compinit
   fi
 }
 
-# ============================================
-# INTERACTIVE TOOL INITIALIZATIONS
-# ============================================
-# fzf and atuin must init after zsh-vi-mode finishes recreating keymaps,
-# otherwise their bindings get overwritten. Use array form so multiple
-# hooks can compose; fall back to direct init if plugin not loaded.
-# `fzf --zsh` arrived in fzf 0.48. Debian/Ubuntu still ship 0.44, where it
-# aborts startup with "unknown option: --zsh" and silently costs us Ctrl-T and
-# Alt-C, so fall back to the integration scripts older packages do install.
-# Homebrew is not exempt: the playbook installs formulae with state: present,
-# which never upgrades an fzf that predates the flag. Each layout keeps the
-# scripts somewhere else -- Debian as doc examples, Homebrew in the opt prefix.
 _init_fzf() {
   if fzf --zsh >/dev/null 2>&1; then
     source <(fzf --zsh)
     return 0
   fi
   local -a dirs=(/usr/share/doc/fzf/examples)
-  # .zprofile's shellenv exports HOMEBREW_PREFIX; only shell out to brew when a
-  # non-login shell left it unset, and only here, where the flag already failed.
   local prefix=${HOMEBREW_PREFIX:-$(command -v brew >/dev/null && brew --prefix)}
   [[ -n $prefix ]] && dirs+=("$prefix/opt/fzf/shell")
   local dir
@@ -76,20 +41,26 @@ _init_fzf() {
   return 0
 }
 
+_init_atuin() {
+  if command -v atuin &> /dev/null; then
+    eval "$(atuin init zsh)"
+  fi
+}
+
 if [[ -n ${zvm_after_init_commands+x} ]]; then
-  zvm_after_init_commands+=('_init_fzf; eval "$(atuin init zsh)"')
+  zvm_after_init_commands+=('_init_fzf; _init_atuin')
 else
   _init_fzf
-  eval "$(atuin init zsh)"
+  _init_atuin
 fi
-eval "$(starship init zsh)"
-eval "$(zoxide init zsh)"
+if command -v starship &> /dev/null; then
+  eval "$(starship init zsh)"
+fi
+if command -v zoxide &> /dev/null; then
+  eval "$(zoxide init zsh)"
+fi
 
-# ============================================
-# ALIASES
-# ============================================
 alias lg='lazygit'
-alias ghcs='gh copilot suggest'
 alias ta="tmux attach-session -t"
 alias tn="tmux new -s"
 alias tls="tmux list-sessions"
@@ -99,38 +70,37 @@ alias tren="tmux rename-session -t"
 alias tnw="tmux new-window"
 alias th="tmux split-window -h"
 alias tv="tmux split-window -v"
-# alias tkp="tmux kill-pane"
 alias tkp="exit"
-alias vim="nvim"
+if command -v nvim &> /dev/null; then
+  alias vim="nvim"
+fi
 alias ':q'='exit'
-alias l='eza -l -b --all --header --git --icons --group-directories-first'
-alias ls='eza -l -b --all --header --git --icons --group-directories-first'
+if command -v eza &> /dev/null; then
+  alias l='eza -l -b --all --header --git --icons --group-directories-first'
+  alias ls='eza -l -b --all --header --git --icons --group-directories-first'
+fi
 alias cleanc='clean_dev_caches'
 alias cleanp='clean_project'
 alias supd='sheldon lock --update'
 alias sw='sync-worktrees'
 alias c='claude -c'
 
-# CLIProxyAPI routes (see agent-setup/cliproxyapi). Plain claude/codex/pi/hermes stay direct.
-# The client key is read from the local stack's config, not stored in dotfiles.
-# .localhost resolves to loopback with no hosts entry; port 80 comes from the README's
-# docker-compose.port80.yml. Override with CPA_URL.
 _cpa_url() { printf '%s' "${CPA_URL:-http://local-cliproxyapi.localhost}"; }
 _cpa_key() { sed -n '/^api-keys:/{n;s/^ *- *"\(.*\)"$/\1/p;}' "$HOME/.local/share/cliproxyapi-dashboard/config.local.yaml"; }
-# Claude Code on the GPT model. Env goes through --settings so it beats the user settings.json env.
 codexx() {
   ANTHROPIC_AUTH_TOKEN=$(_cpa_key) CLAUDE_CODE_MAX_CONTEXT_TOKENS=872000 CLAUDE_CODE_AUTO_COMPACT_WINDOW=500000 claude --model gpt-6.1-sol \
     --settings '{"env":{"ANTHROPIC_BASE_URL":"'"$(_cpa_url)"'","CLAUDE_CODE_SUBAGENT_MODEL":"gpt-6.1-sol","CLAUDE_CODE_ALWAYS_ENABLE_EFFORT":"1","CLAUDE_CODE_MAX_TOOL_USE_CONCURRENCY":"3","ENABLE_TOOL_SEARCH":"false"}}' "$@"
 }
 
-# ============================================
-# FUNCTIONS
-# ============================================
 clean_dev_caches() {
   echo "Cleaning npm cache..."
   npm cache clean --force
   echo "Pruning pnpm store..."
   pnpm store prune
+  if command -v uv >/dev/null 2>&1; then
+    echo "Cleaning uv cache..."
+    uv cache clean
+  fi
   echo "Caches cleaned and pruned!"
   printf "Run 'docker system prune -f --volumes'? This deletes stopped containers AND their volumes [y/N] "
   read -r reply
@@ -197,8 +167,7 @@ fvim() {
 }
 
 cat() {
-  # When piped or redirected, behave like plain cat to avoid bat's pager/color escapes
-  if [ ! -t 1 ]; then
+  if [ ! -t 1 ] || ! command -v bat &> /dev/null; then
     command cat "$@"
     return
   fi
@@ -214,8 +183,12 @@ cat() {
     local mime=$(file --mime-type -b "$file" 2>/dev/null)
     case "$mime" in
         image/*)
-            local term_width=$(tput cols)
-            viu -w $((term_width - 2)) "$@"
+            if command -v viu &> /dev/null; then
+                local term_width=$(tput cols)
+                viu -w $((term_width - 2)) "$@"
+            else
+                echo "Install viu to preview images"
+            fi
             ;;
         application/pdf)
             if command -v termpdf &> /dev/null; then
@@ -228,10 +201,10 @@ cat() {
             fi
             ;;
         video/*)
-            if command -v ffmpeg &> /dev/null; then
+            if command -v ffmpeg &> /dev/null && command -v viu &> /dev/null; then
                 ffmpeg -i "$file" -ss 00:00:01.000 -vframes 1 -f image2pipe -vcodec png - 2>/dev/null | viu -
             else
-                echo "Install ffmpeg to preview videos"
+                echo "Install ffmpeg and viu to preview videos"
             fi
             ;;
         *)
@@ -258,14 +231,8 @@ clear() {
   fi
 }
 
-# Quick reload of zsh configuration (exec avoids double plugin init from re-sourcing)
 alias reload='exec zsh'
 
-# Pin a per-pane session id so tmux-resurrect restores each pane into its own
-# conversation. Bare `claude` -> mint a new id. Resurrect re-types
-# `claude --session-id <uuid>`; if that transcript already exists, resume it
-# (claude itself only resumes via --resume, not --session-id). Anything else passes
-# through (c/-c, -r, -p, subcommands like `claude mcp`).
 claude() {
   if [[ "$1" == "--session-id" && -n "$2" ]]; then
     local id="$2"; local existing=(~/.claude/projects/*/"$id".jsonl(N))

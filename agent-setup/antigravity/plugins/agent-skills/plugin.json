@@ -1,0 +1,9 @@
+{
+  "$schema": "https://antigravity.google/schemas/v1/plugin.json",
+  "name": "agent-skills",
+  "displayName": "Agent Skills",
+  "version": "0.6.13",
+  "description": "Production-grade engineering skills for AI coding agents.",
+  "repository": "https://github.com/addyosmani/agent-skills",
+  "license": "MIT"
+}

@@ -52,15 +52,15 @@ In trusted projects, `.pi/mcp.json` can override a user server's `enabled`, `exp
 
 Run `pi mcp list` to check connections. Restart Pi after migration so it loads native MCP and the retained extensions.
 
-## Herdr
+## Herdr App/core
 
-With Herdr installed, run from the repository root:
+With Herdr App and `herdr-core` (`hc`) installed, install the `herdr-core` skill from the repository root:
 
 ```sh
 bash scripts/install-herdr.sh pi
 ```
 
-The script refreshes the CLI-owned skill and integration while preserving unrelated settings. Follow the [shared Herdr guide](../universal/README.md#herdr) after upgrades.
+Or copy staged `skills/herdr-core/` into `${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/skills/herdr-core/` as ordinary files. Merge the Herdr App/core rules from [Codex's AGENTS.md](../codex/AGENTS.md) into `${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/AGENTS.md`. Herdr App/core reads agent state natively through OSC 7501 and does not require standalone TUI extensions. See the [shared Herdr guide](../universal/README.md#herdr).
 
 ## Install Unslop
 

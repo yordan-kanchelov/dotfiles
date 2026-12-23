@@ -2,13 +2,13 @@
 
 For adding skills or maintaining this bundle, follow [AGENTS.md](AGENTS.md).
 
-For an agent preparing a machine, start with [universal/](universal/README.md), then follow [claude/](claude/README.md), [codex/](codex/README.md), [hermes/](hermes/README.md), or [pi/](pi/README.md). This folder contains the selected skills, their support files, native plugin manifests, and setup instructions.
+For an agent preparing a machine, start with [universal/](universal/README.md), then follow [claude/](claude/README.md), [codex/](codex/README.md), [antigravity/](antigravity/README.md), [hermes/](hermes/README.md), or [pi/](pi/README.md). This folder contains the selected skills, their support files, native plugin manifests, and setup instructions.
 
 1. Read the shared guide and the guide for your harness. Inspect the destination's installed plugins, instructions, settings, and CLI help before changing them.
 2. Run `python3 scripts/agent-setup-bundle.py` from the repository root to verify the bundled sources.
 3. Stage the plugins and standalone skills using the command in your harness guide. Staging combines shared payloads with native manifests in a new directory; it does not install anything.
 4. Register the staged marketplaces, install missing plugins, and merge the harness settings into the destination profile. Preserve unrelated settings and existing permissions.
-5. Install standalone `unslop` as described in the harness guide. Get Herdr's skill from the installed CLI and configure its integration for the chosen harness. Verify native plugin listings and start a fresh agent session.
+5. Install standalone `unslop` and `herdr-core` as described in the harness guide (or run `bash scripts/install-herdr.sh` for the `herdr-core` skill across installed harnesses). Verify native plugin listings and start a fresh agent session.
 
 Use ordinary files and native plugin management. Keep credentials, account connections, transcripts, project trust, and hook-trust records on the destination. Model choices and external provider setup remain user decisions.
 
@@ -25,6 +25,7 @@ agent-setup/
     skills.md                Hand-maintained index of bundled skills
   claude/                    Claude setup, manifests, hooks, and Chrome DevTools
     mods/image-view/         Pinned Image View mod payload
+    mods/open-in-editor/     Local Open in Editor mod, served by the dotfiles-mods marketplace
     README.md                Setup steps
     CLAUDE.md                Global instructions template
     inventory.json           Sanitized machine inventory
@@ -35,17 +36,17 @@ agent-setup/
     config.toml              Settings to merge
     inventory.json           Sanitized machine inventory
     inventory.md             Machine reference
+  antigravity/               Antigravity CLI (agy) setup and native plugin manifests
   hermes/                    Hermes plugin setup and manifest adaptation
   pi/                        Pi extension inventory and prose-skill setup
-  herdr/                     Herdr TUI config pointer (prefix and keybindings)
-  herdr-app/                 Pinned Herdr App mods (float-space, t3-inbox, open-vscode, git-graph)
+  herdr-app/                 Herdr App setup and pinned mods (float-space, t3-inbox, open-vscode, git-graph)
   cliproxyapi/               CLIProxyAPI gateway and dashboard setup
 scripts/
   agent-setup-bundle.py       Verify sources or stage marketplaces
   test-agent-setup-bundle.py  Bundle and staging checks
 ```
 
-Blender and Unreal are excluded from this setup. Standalone Herdr supplies its skill through `herdr --skill`. The shared `herdr-core` router loads the App/core manuals from their installed binaries. Account-managed plugins, synced skills, and Codex system skills remain managed by their hosts.
+Blender and Unreal are excluded from this setup. The shared `herdr-core` router skill loads the current `hc --skill` and `herdr-app --skill` manuals from the installed Herdr App/core binaries. Account-managed plugins, synced skills, and Codex system skills remain managed by their hosts.
 
 ## Maintain this bundle
 

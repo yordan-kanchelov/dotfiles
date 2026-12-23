@@ -9,13 +9,13 @@ Four third-party mods for Herdr App, pinned and vendored unchanged, plus one loc
 | `herdr-open-vscode` | [CacaoRick/herdr-open-vscode](https://github.com/CacaoRick/herdr-open-vscode) | MIT | prefix, then Ctrl+Shift+C |
 | `herdr-git-graph` | [rabeeh-ta/herdr-git-graph](https://github.com/rabeeh-ta/herdr-git-graph) | MIT | prefix, then Ctrl+Shift+G |
 
-The mods target Herdr App. Its terminals run in `herdr-core`, controlled by `hc`. Standalone `herdr`, configured by `.config/herdr/config.toml`, runs a separate server. These mods do not connect the two servers; pane and terminal IDs belong to their own backend.
+The mods target Herdr App. Its terminals run in `herdr-core`, controlled by `hc`. Herdr App/core is the default Herdr setup in this repository (standalone `herdr` TUI uses a separate server and is retired).
 
-For agents, read `herdr-app --skill` for window changes and `hc --skill` for terminals and agent coordination. The installed `herdr` skill and `scripts/install-herdr.sh` cover the standalone TUI. The [shared guide](../universal/README.md#herdr) describes routing between them.
+For agents, install the bundled `herdr-core` skill (`bash scripts/install-herdr.sh` or staged `skills/herdr-core/`). It routes agents to `hc --skill` for terminals and coordination and `herdr-app --skill` for window changes. See the [shared Herdr guide](../universal/README.md#herdr).
 
 ## Install
 
-1. Install Herdr App and its core, then open the app once so it creates `~/.config/herdr-app`:
+1. Install Herdr App and `herdr-core` (also done by `ansible-playbook setup.yml --tags herdr` or `.\windows\install-agents.ps1`), then open the app once so it creates `~/.config/herdr-app`:
 
    ```sh
    curl -fsSL https://releases.herdr.dev/app/install.sh | sh
@@ -34,11 +34,11 @@ For agents, read `herdr-app --skill` for window changes and `hc --skill` for ter
 
 The shared [herdr-core skill](../universal/skills/herdr-core/SKILL.md) is the upstream router for App terminals and agent coordination. It also points to `herdr-app --skill` for window changes. Both manuals come from the installed binaries.
 
-For Claude or Codex, install the staged `skills/herdr-core/` directory into that profile's `skills/herdr-core/` using ordinary copies. Back up any existing directory first. Merge the matching [Claude](../claude/CLAUDE.md) or [Codex](../codex/AGENTS.md) rules at the same time; they scope the router to requested App/core work or a verified core caller. Preserve the separate `herdr` skill for the TUI. Restart the agent to discover the new skill.
+Run `bash scripts/install-herdr.sh` from the repo root (or copy staged `skills/herdr-core/` into each profile's `skills/herdr-core/` using ordinary copies, backing up any existing directory first). It covers Claude, Codex, Antigravity (`agy`), Hermes, Pi, and OpenCode. Merge the matching [Claude](../claude/CLAUDE.md) or [Codex](../codex/AGENTS.md) rules into each profile's global instructions, then restart the agent to discover the skill.
 
 ## Prefix keys
 
-`ctrl+space`, the prefix from [`.config/herdr/config.toml`](../../.config/herdr/config.toml), opens the local `prefix` mod. It shows a bar under the pane header and takes your next key, with no time limit. An unknown key or Esc closes it, and neither reaches the terminal. [local-mods/prefix/keys.js](local-mods/prefix/keys.js) holds the key map, which mirrors the TUI's navigation. tmux inside Herdr also uses `C-Space` in this repo's `tmux/.tmux.conf`, so the app takes that key first.
+`ctrl+space`, bound in [keys.json](keys.json), opens the local `prefix` mod. It shows a bar under the pane header and takes your next key, with no time limit. An unknown key or Esc closes it, and neither reaches the terminal. [local-mods/prefix/keys.js](local-mods/prefix/keys.js) holds the key map. Edit it there; no other file mirrors it. tmux inside Herdr also uses `C-Space` in this repo's `tmux/.tmux.conf`, so the app takes that key first.
 
 Run the key map's tests with `node --test agent-setup/herdr-app/local-mods/prefix.test.mjs`.
 

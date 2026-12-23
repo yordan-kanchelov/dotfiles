@@ -11,7 +11,7 @@ For agent plugins, skills, and global prose instructions, start at [agent-setup/
 - 🔁 **Idempotent** - Re-run any time; a second run reports `changed=0`
 - 📦 **Modern CLI tools** - Curated collection of productivity-enhancing utilities
 - 🎨 **Beautiful terminal** - Pre-configured with Nerd Fonts and modern themes
-- ⚡ **Performance focused** - Fast shell startup with lazy-loaded plugins
+- ⚡ **Performance focused** - Fast shell startup: three plugins through sheldon, and the completion dump is rebuilt at most once a day
 - 📝 **LazyVim IDE** - Full-featured Neovim setup with LSP, debugging, and more
 
 ## Quick Start
@@ -61,7 +61,9 @@ Node 22 is installed through fnm to match the Unix setup, but an existing defaul
 preserved. Use `fnm use 22` or `fnm default 22` explicitly if wanted. Use `-SkipPackages`,
 `-SkipNode`, `-SkipFonts`, `-SkipTerminal`, or `-SkipWsl` to omit individual steps. A native configs-only run is
 `.\bootstrap.ps1 -SkipPackages -SkipNode -SkipWsl` (including font registration);
-also add `-SkipFonts` to omit font installation. Native path overrides do not sandbox WSL;
+also add `-SkipFonts` to omit font installation. The 0xProto faces are downloaded from the
+[Nerd Fonts](https://github.com/ryanoasis/nerd-fonts) release on first run; faces that are already
+installed are kept. Native path overrides do not sandbox WSL;
 always use `-SkipWsl` when testing only native configuration.
 
 WSL defaults are `-WslDistribution Ubuntu`,
@@ -82,7 +84,8 @@ Validate Windows config installation with `powershell.exe -NoProfile -File .\win
 This checks dry runs, backup preservation, junctions and repeated installation in temporary folders,
 explicitly using `-SkipWsl` to avoid WSL/OS changes.
 `windows/test-fonts.ps1` checks font registration in an isolated HKCU key, preserving unrelated
-values across repeated runs, also with `-SkipWsl`. Run
+values across repeated runs, also with `-SkipWsl`. It installs from a local fixture archive; add
+`-Download` to fetch the real one. Run
 `powershell.exe -NoProfile -File .\windows\test-bootstrap-wsl.ps1` (or use `pwsh` instead)
 to check bootstrap orchestration in a copied, minimal repository with a harmless WSL stub;
 it does not invoke real WSL, install packages or restart Windows. After installing, run
@@ -110,9 +113,9 @@ ansible-playbook setup.yml -K    # Linux
 ansible-playbook setup.yml       # macOS
 ```
 
-The run also creates `~/.secrets` (mode 600) from a template of placeholder tokens, which `.zprofile`
-sources on login — fill in the ones you use. It is written only when missing, so re-runs never
-overwrite it.
+The run also creates `~/.secrets` (mode 600) from a template of commented-out placeholder tokens, which
+`.zprofile` sources on login — uncomment and fill in the ones you use. It is written only when missing, so
+re-runs never overwrite it.
 
 ### Ubuntu on WSL 2
 
@@ -160,18 +163,17 @@ If WSL settings change, close Ubuntu after setup and run `wsl --terminate Ubuntu
 The launcher skips the large Ollama download by default; use `-IncludeOllama` to include it.
 Linux desktop applications remain opt-in via the existing `--tags desktop` workflow.
 
-Herdr is also installed natively inside Ubuntu/WSL by `setup.yml`, through the
-`herdr` Homebrew formula in `brew_packages.yml`. The Zsh login configuration adds
-Linuxbrew to PATH, so run `herdr` directly in Ubuntu. Its shared configuration is
-linked at `~/.config/herdr/config.toml`. Update this Linux installation with
-`brew upgrade herdr`.
+Herdr App and `herdr-core` (`hc`) are also installed natively inside Ubuntu/WSL by `setup.yml`
+through `scripts/install-herdr-app.sh` (upstream releases at `releases.herdr.dev`). Both
+`herdr-app` and `hc` are placed in `~/.local/bin`, which `.zprofile` adds to PATH. Update with
+`herdr-app do app.check_updates` / `herdr-app do app.update` or `hc update`.
 
 ### Native Windows coding-agent CLIs
 
-Codex, Claude Code and herdr are installed **on Windows**, using their upstream Windows
-installers. Existing working native installations are preserved. The installer repairs
-the user's persistent Windows PATH and checks each command from a fresh Windows PowerShell
-process. It does not install Linux agents, npm globals or bubblewrap.
+Codex, Claude Code, Herdr App (`herdr-app`), and `herdr-core` (`hc`) are installed **on Windows**,
+using their upstream Windows installers. Existing working native installations are preserved. The
+installer repairs the user's persistent Windows PATH and checks each command from a fresh Windows
+PowerShell process. It does not install Linux agents, npm globals or bubblewrap.
 
 ```powershell
 .\windows\install-agents.ps1 -WhatIf
@@ -190,25 +192,29 @@ runs inside Ubuntu. It requires Windows interop to be enabled in WSL. Linux term
 remain managed by `setup.yml`. Sign in to each CLI separately; no credentials are copied.
 
 The repository no longer ships or deploys Claude/Codex instructions, configuration,
-commands, rules, or skills. Separately, agent setup installs Herdr's bundled,
-release-matched `herdr` skill and native harness integrations. It preserves
-existing configuration while letting Herdr merge its hooks. Herdr setup converts
-whole-directory skills links to local copies and, when installing integrations,
-converts linked settings/config files to local copies so machine-specific hooks do
-not modify their source files. Re-running setup skips current integrations and
-refreshes outdated integrations and skills.
+commands, or rules. Separately, Herdr setup installs the bundled Herdr App/core router skill
+(`agent-setup/universal/skills/herdr-core/`) into each installed harness profile. That skill
+loads the current `hc --skill` and `herdr-app --skill` manuals directly from the installed
+binaries. Herdr App/core tracks agent state natively through OSC 7501 and does not install
+standalone TUI hook integrations. Herdr setup converts whole-directory skills links to local
+copies so updates do not write back through old symlinks. Re-running skips matching files and
+repairs drifted copies.
 
-Removing the repository bundles does not automatically delete or migrate old profile
-links to them. Back up and replace those links separately. Herdr's migration requires
-readable link targets and does not repair dangling links to removed bundles.
+Older setups linked `~/.claude` and `~/.codex` paths into those bundles. On macOS and
+Debian/Ubuntu, `setup.yml` (tags `symlinks` and `herdr`) runs `scripts/migrate-agent-links.sh`,
+which replaces each such link with a local copy restored from Git history; a link whose
+content is not in history is removed with a warning. Native Windows has no such step.
+Herdr's own migration there needs readable link targets, so replace dangling links to the
+removed bundles by hand.
 
-On macOS and Debian/Ubuntu (including WSL), `setup.yml` configures installed
-Claude, Codex, Pi and Hermes profiles. It does not install agent CLIs. After
-upgrading Herdr, refresh its generated skills and integrations. Run this step
-through Ansible, inspect planned changes, or select individual harnesses:
+On macOS and Debian/Ubuntu (including WSL), `setup.yml` installs Herdr App and `herdr-core`
+(`hc`) and copies `skills/herdr-core/` to installed Claude, Codex, Pi, Hermes, OpenCode, and
+Antigravity (`agy`) profiles. It does not install agent CLIs. Run this step through Ansible,
+inspect planned changes, or select individual harnesses:
 
 ```bash
 ansible-playbook setup.yml --tags herdr
+bash scripts/install-herdr-app.sh --check
 bash scripts/install-herdr.sh --check
 bash scripts/install-herdr.sh
 bash scripts/install-herdr.sh pi hermes
@@ -222,37 +228,32 @@ be run separately, with optional `-Targets claude` or `-Targets codex`:
 .\windows\install-herdr.ps1
 ```
 
-Herdr App uses `herdr-core` and `hc`, with a separate server from standalone `herdr`. Its pinned mods and install steps are in [agent-setup/herdr-app](agent-setup/herdr-app/README.md). Agents use [backend-specific guides](agent-setup/universal/README.md#herdr); the `herdr` skill above covers the standalone TUI.
+Pinned Herdr App mods, prefix keys, and the focus layout live in [agent-setup/herdr-app](agent-setup/herdr-app/README.md).
+Agent routing rules live in [agent-setup/universal/README.md#herdr](agent-setup/universal/README.md#herdr).
 
-Start new agent sessions inside Herdr after installation. The skill requires
-`HERDR_ENV=1`, which Herdr sets in its managed panes. See the upstream
-[skill](https://herdr.dev/docs/agent-skill/) and
-[integration](https://herdr.dev/docs/integrations/) documentation.
-
-Windows agent setup also adds `Herdr.lnk` to your user Startup folder when Windows
-Terminal is installed. At sign-in it opens Herdr's default session in a new terminal
-window. Configure it separately with `./windows/set-herdr-autostart.ps1` (supports
+Windows agent setup also adds `Herdr.lnk` to your user Startup folder pointing directly to
+`herdr-app.exe`. Configure it separately with `./windows/set-herdr-autostart.ps1` (supports
 `-WhatIf`); remove the shortcut from `shell:startup` to disable it.
 
 **Windows Terminal** is installed by `bootstrap.ps1` and selected as the current user's
 default terminal by `windows.yml`. Its Dotfiles PowerShell profile uses the installed
 Nerd Font and shared theme. Use `-SkipTerminal` with `bootstrap.ps1` to omit its configuration.
 
-The Windows PowerShell profile includes tmux-style shortcuts backed by Herdr:
+The Windows PowerShell profile includes tmux-style shortcuts backed by Herdr App and `herdr-core` (`hc`):
 
 | Shortcut | Windows behavior |
 | --- | --- |
-| `tn <name>` | Create or attach to a named Herdr session |
-| `ta <name>` | Attach to an existing session |
-| `tls` | List sessions |
-| `tk <name>` | Stop a named session (does not delete its saved state) |
-| `tkill` | Stop the current Herdr server and its pane processes, with confirmation |
-| `tren` | Explain that this Herdr version cannot rename sessions |
-| `tnw` | Create and focus a tab in the caller's workspace |
-| `th` / `tv` | Split the caller's pane left/right or top/bottom, focusing the new pane |
+| `tn <name>` | Run a named terminal in `herdr-core` (`hc run --name <name>`) |
+| `ta <name>` | Attach to an existing terminal (`hc attach <name>`) |
+| `tls` | List live terminals (`hc ls`) |
+| `tk <name>` | Kill a named terminal (`hc kill <name>`) |
+| `tkill` | Stop the current `herdr-core` server and its terminals, with confirmation |
+| `tren` | Explain that `herdr-core` does not rename live terminals |
+| `tnw` | Open a new tab in the current Herdr App space (`herdr-app do tab.new`) |
+| `th` / `tv` | Split the current Herdr App pane right or down (`herdr-app do pane.split`) |
 | `tkp` | Exit the current shell, just like the Linux alias |
 
-`tnw`, `th`, and `tv` must run inside Herdr and preserve the shell's current directory.
+`tnw`, `th`, and `tv` must run inside Herdr App/core (`HC_TERMINAL_ID` set).
 Run `reload` in an existing PowerShell session, or open a new PowerShell terminal,
 to load profile changes. These shortcuts do not replace the Linux tmux aliases.
 
@@ -270,6 +271,7 @@ personal config on top, so Omarchy updates keep working:
   (`ta tn tls tk tkill tren tnw th tv tkp`), `l`, `lg`, `vim`, `sw`, `:q`, `reload`, `y`, `fvim`, `cat`
   (bat/glow/viu), `clear` (also drops tmux scrollback), the `claude` session-id wrapper tmux-resurrect relies
   on, `cleanc`/`cleanp`, `PNPM_HOME`, `~/.secrets`, and Atuin on Ctrl-R and Up (via `bash-preexec`).
+  `sw` expects `sync-worktrees` on `PATH`; the playbook installs it on macOS and Debian/Ubuntu only.
   Omarchy's `ls`, `c` and prompt are left alone.
 - **tmux** — `omarchy/tmux/tmux.conf`, linked to `~/.config/dotfiles/tmux/` and sourced from a marked block
   at the end of Omarchy's `~/.config/tmux/tmux.conf`. It adds the plugins (TPM in
@@ -300,11 +302,14 @@ To undo a layer, delete its marked block.
 - **Neovim** with **LazyVim** - Modern vim with pre-configured IDE features
   - LSP support for intelligent code completion
   - Treesitter for advanced syntax highlighting
-  - Telescope for fuzzy finding
+  - Fuzzy finding with the Snacks picker
   - Custom keybindings and plugins
 - **Lazygit** - Terminal UI for git
 - **GitHub CLI** (`gh`) - GitHub from the command line
 - **fnm** - Fast Node.js version manager
+- **[sync-worktrees](https://github.com/yordan-kanchelov/sync-worktrees)** (`sw`) - one checkout per remote
+  branch. It runs on its own Node 24 while the default stays 22, and its MCP server is registered with
+  Claude Code and Codex when they are installed
 - Language support: Go, Python, Rust
 
 ### Modern CLI Utilities
@@ -317,9 +322,11 @@ To undo a layer, delete its marked block.
 - **zoxide** - Smarter `cd` command
 
 ### Fonts
+Downloaded from the [Nerd Fonts](https://github.com/ryanoasis/nerd-fonts) release on first run, not stored
+in this repository. A family that is already installed is left as it is.
 - 0xProto Nerd Font
-- FiraCode Nerd Font
-- RobotoMono Nerd Font
+- FiraCode Nerd Font (macOS and Linux)
+- RobotoMono Nerd Font (macOS and Linux)
 
 ## Running the Playbook
 
@@ -327,15 +334,18 @@ To undo a layer, delete its marked block.
 |---|---|
 | Everything | `ansible-playbook setup.yml -K` (`-K` only on Linux) |
 | Configs only, no packages | `ansible-playbook setup.yml --skip-tags packages` |
-| Just the symlinks / fonts / tmux / secrets | `ansible-playbook setup.yml --tags symlinks` (or `fonts`, `tmux`, `secrets`) |
+| Just the dotfile copies / fonts / tmux / secrets | `ansible-playbook setup.yml --tags symlinks` (or `fonts`, `tmux`, `secrets`) |
 | Skip the 1.4 GB ollama build (Linux) | `ansible-playbook setup.yml -K --skip-tags ollama` |
+| Refresh Herdr's skill and integrations for installed agents | `ansible-playbook setup.yml --tags herdr` |
+| sync-worktrees and its MCP server for Claude Code and Codex | `ansible-playbook setup.yml --tags sync-worktrees` |
+| WSL settings only (`/etc/wsl.conf`: systemd, default user) | `ansible-playbook setup.yml -K --tags wsl` |
 | Linux desktop: Ulauncher, Ghostty, Bitwarden, draw.io, Flameshot, Cinnamon hot corners/hotkeys, xbindkeys | `ansible-playbook setup.yml -K --tags desktop` (never runs unless asked; needs a graphical session) |
 | Dry run (on an already set-up machine; `-K` on Linux) | `ansible-playbook setup.yml --check --diff` |
 | Verify | Run it again and expect `changed=0` |
 
 `./bootstrap.sh` passes extra arguments through, so `./bootstrap.sh --tags symlinks` works too.
 
-Existing files in the way of a symlink are moved to `~/.dotfiles_backup/<timestamp>/` first. There is no interactive prompting — the playbook always backs up, then links.
+Dotfiles are copied into `$HOME`, not linked, and only when missing. Existing files are never overwritten, so per-machine edits (installer PATH lines, local tweaks) stay put. Older links into the repo are replaced by copies. To pick up a later repo change on a set-up machine, merge it into the live file by hand.
 
 ## Configuration
 
@@ -348,10 +358,14 @@ Existing files in the way of a symlink are moved to `~/.dotfiles_backup/<timesta
 ```
 .
 ├── bootstrap.sh          # Installs Ansible, runs setup.yml
-├── setup.yml             # The playbook: symlink allowlist, package/font/tmux/secrets tasks
+├── bootstrap.ps1         # Native Windows setup, then Ubuntu/WSL through windows/setup-wsl.ps1
+├── setup.yml             # The playbook: dotfile allowlist, package/font/tmux/secrets tasks
+├── windows.yml           # Run from WSL: native Windows agent CLIs, Tailscale, default terminal
 ├── requirements.yml      # The community.general collection the playbook needs
 ├── tasks/
-│   ├── symlinks.yml      # Backup-then-link
+│   ├── become.yml        # Classic sudo for Ansible where sudo-rs is the default (Ubuntu 26.04)
+│   ├── symlinks.yml      # Copy dotfiles that are missing
+│   ├── wsl.yml           # /etc/wsl.conf: systemd and default user
 │   ├── debian.yml        # apt, zsh login shell, Homebrew on Linux, ollama
 │   ├── omarchy.yml       # Omarchy: pacman packages, Bash/tmux layers, TPM
 │   └── desktop.yml       # Linux desktop apps and Cinnamon settings (--tags desktop)
@@ -360,7 +374,12 @@ Existing files in the way of a symlink are moved to `~/.dotfiles_backup/<timesta
 │   ├── Debian.yml        # Linux paths, apt packages, brew exclusions
 │   └── Omarchy.yml       # Omarchy links
 ├── brew_packages.yml     # Homebrew formulae & casks
-├── .github/              # CI workflow, plus the Mint release-resolution play it runs
+├── files/                # The ~/.secrets template
+├── windows/              # WinGet package list, PowerShell profile, WSL launcher, agent installers, tests
+├── scripts/              # Herdr and sync-worktrees installers, retired-link migration, agent-setup bundle tool, comment ratchet, regression tests
+├── agent-setup/          # Agent plugins, skills and setup guides (not deployed by the playbook)
+├── docs/                 # Architecture decision records (adr/) and dated research notes
+├── .github/              # CI workflows, plus the Mint and sudo-compatibility plays they run
 ├── .config/              # Modern tool configs
 │   ├── nvim/             # LazyVim configuration
 │   ├── starship.toml     # Starship prompt
@@ -371,8 +390,7 @@ Existing files in the way of a symlink are moved to `~/.dotfiles_backup/<timesta
 ├── zsh/                  # .zprofile, .zshrc, .zshrc.core
 ├── omarchy/              # Bash and tmux layers on top of Omarchy's defaults
 ├── tmux/                 # .tmux.conf
-├── xbindkeys/            # Linux mouse-button / tiling bindings
-└── fonts/                # Nerd Font collections
+└── xbindkeys/            # Linux mouse-button / tiling bindings
 ```
 
 ### Backup Location
@@ -391,9 +409,13 @@ ansible-lint                     # with ansible-core: ansible-galaxy collection 
 shellcheck bootstrap.sh
 ```
 
+The regression scripts under `scripts/` and `windows/` run without provisioning anything; `AGENTS.md` lists them.
+
 CI runs `bootstrap.sh` and the playbook on macOS and Ubuntu, then runs the playbook a second time and fails
 unless it reports `changed=0`. A third job checks the Linux Mint release resolution the desktop tasks depend
-on, which no runner can cover directly.
+on, which no runner can cover directly, and a lint job runs `ansible-lint`, ShellCheck and the agent-setup
+bundle checks. A second workflow covers the Windows scripts, sudo compatibility on Ubuntu 26.04 and the
+remaining regression scripts.
 
 ## Customization
 

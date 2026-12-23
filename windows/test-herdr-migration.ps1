@@ -1,46 +1,39 @@
 #Requires -Version 5.1
-# Enforce profile-local staging without requiring a second physical drive or Herdr.
 $ErrorActionPreference = 'Stop'
 $fixture = Join-Path ([IO.Path]::GetTempPath()) ('dotfiles-migration-' + [guid]::NewGuid().ToString('N'))
 $originalProfile = $env:USERPROFILE
 $originalPath = $env:Path
+$originalClaudeHome = $env:CLAUDE_CONFIG_DIR
 New-Item -ItemType Directory -Path $fixture | Out-Null
 try {
     $env:USERPROFILE = Join-Path $fixture 'profile'
+    $env:CLAUDE_CONFIG_DIR = $null
     $bin = Join-Path $fixture 'bin'
     $source = Join-Path $fixture 'repo-skills'
     New-Item -ItemType Directory -Path $bin, $source, (Join-Path $env:USERPROFILE '.claude') -Force | Out-Null
     [IO.File]::WriteAllText((Join-Path $source 'existing.txt'), 'preserve')
-    # Exercise real native-command invocation; status is current so no user hooks run.
     $stub = @'
 using System;
-public class HerdrMigrationFixture {
+public class HerdrCoreFixture {
     public static int Main(string[] args) {
-        if (args.Length == 1 && args[0] == "--skill") {
-            Console.WriteLine("fixture-skill"); return 0;
+        if (args.Length == 1 && args[0] == "--version") {
+            Console.WriteLine("hc 0.1.22"); return 0;
         }
-        if (args.Length == 2 && args[0] == "integration" && args[1] == "status") {
-            Console.WriteLine("claude: current (fixture)");
-            Console.WriteLine("codex: current (fixture)"); return 0;
-        }
-        return 1;
+        return 0;
     }
 }
 '@
-    # Compile a .NET Framework executable that runs under both Windows PS 5.1
-    # and PS 7; Add-Type in PS 7 cannot emit console applications.
-    $sourceFile = Join-Path $fixture 'herdr.cs'
+    $sourceFile = Join-Path $fixture 'hc.cs'
     [IO.File]::WriteAllText($sourceFile, $stub)
     $compiler = Join-Path $env:WINDIR 'Microsoft.NET\Framework\v4.0.30319\csc.exe'
-    & $compiler /nologo /target:exe (('/out:') + (Join-Path $bin 'herdr.exe')) $sourceFile
-    if ($LASTEXITCODE -ne 0) { throw 'Could not compile the isolated Herdr fixture.' }
+    & $compiler /nologo /target:exe (('/out:') + (Join-Path $bin 'hc.exe')) $sourceFile
+    if ($LASTEXITCODE -ne 0) { throw 'Could not compile the isolated hc fixture.' }
     $env:Path = $bin + ';' + $env:Path
     $skills = Join-Path $env:USERPROFILE '.claude\skills'
     New-Item -ItemType Junction -Path $skills -Target $source | Out-Null
     $moveState = [pscustomobject]@{ Count = 0 }
     function Move-Item {
         param([string]$LiteralPath, [string]$Destination)
-        # Reject the old system-temp staging, just as cross-drive directory moves fail.
         $profilePrefix = [IO.Path]::GetFullPath($env:USERPROFILE).TrimEnd('\') + '\'
         if (-not [IO.Path]::GetFullPath($LiteralPath).StartsWith($profilePrefix, [StringComparison]::OrdinalIgnoreCase)) {
             throw 'Skills migration must stage under USERPROFILE, not system TEMP.'
@@ -55,7 +48,8 @@ public class HerdrMigrationFixture {
     if (-not $first.changed -or $moveState.Count -ne 1) { throw 'Migration did not move the staged directory.' }
     if ((Get-Item -LiteralPath $skills).LinkType) { throw 'Skills remain a junction.' }
     if ([IO.File]::ReadAllText((Join-Path $skills 'existing.txt')) -cne 'preserve') { throw 'Migration lost an existing skill.' }
-    if (Test-Path -LiteralPath (Join-Path $source 'herdr')) { throw 'Migration wrote through the junction.' }
+    if (-not (Test-Path -LiteralPath (Join-Path $skills 'herdr-core\SKILL.md'))) { throw 'Missing migrated herdr-core skill.' }
+    if (Test-Path -LiteralPath (Join-Path $source 'herdr-core')) { throw 'Migration wrote through the junction.' }
     if (@(Get-ChildItem -LiteralPath $env:USERPROFILE -Force).Count -ne 1) { throw 'Temporary staging was not cleaned up.' }
     $repeat = & $installer -Targets claude -OutputJson | ConvertFrom-Json
     if ($repeat.changed -or $repeat.planned.Count -or $moveState.Count -ne 1) { throw 'Repeated migration changed the profile.' }
@@ -64,7 +58,7 @@ public class HerdrMigrationFixture {
     Remove-Item Function:\Move-Item -ErrorAction SilentlyContinue
     $env:USERPROFILE = $originalProfile
     $env:Path = $originalPath
-    # Never recurse through a junction left behind by a failed regression run.
+    $env:CLAUDE_CONFIG_DIR = $originalClaudeHome
     $link = Join-Path $fixture 'profile\.claude\skills'
     if ((Test-Path -LiteralPath $link) -and (Get-Item -LiteralPath $link).LinkType) { [IO.Directory]::Delete($link) }
     Remove-Item -LiteralPath $fixture -Recurse -Force

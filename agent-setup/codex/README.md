@@ -40,17 +40,15 @@ Agent Skills uses native Codex discovery. Its Claude slash-command wrappers and 
 
 Copy `universal/skills/unslop/` (also staged at `skills/unslop/`) into `$codex_config_home/skills/unslop/` using ordinary files. Keep its license and provenance beside SKILL.md. It is a loose skill, so no plugin registration or startup hook is needed.
 
-## Add Herdr
+## Add Herdr App/core
 
-With Herdr installed, run from the repository root:
+With Herdr App and `herdr-core` (`hc`) installed, install the `herdr-core` skill from the repository root:
 
 ```sh
 bash scripts/install-herdr.sh codex
 ```
 
-The script refreshes the CLI-owned skill and integration while preserving unrelated settings. Follow the [shared Herdr guide](../universal/README.md#herdr) after upgrades.
-
-For Herdr App/core, copy the staged `skills/herdr-core/` to `$codex_config_home/skills/herdr-core/`, backing up an existing directory first. Merge the matching routing rules from [AGENTS.md](AGENTS.md). See the [App skill setup](../herdr-app/README.md#install-the-agent-skill).
+Or copy staged `skills/herdr-core/` to `$codex_config_home/skills/herdr-core/` using ordinary files, backing up any existing directory first. Merge the Herdr App/core rules from [AGENTS.md](AGENTS.md). Herdr App/core reads agent state natively through OSC 7501 and does not require standalone TUI hooks. See the [shared Herdr guide](../universal/README.md#herdr) and [App setup](../herdr-app/README.md).
 
 ## Verify
 

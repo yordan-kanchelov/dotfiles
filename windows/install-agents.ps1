@@ -10,17 +10,18 @@ $tools = @()
 $candidates = @(
     (Join-Path $env:LOCALAPPDATA 'Programs\OpenAI\Codex\bin'),
     (Join-Path $env:USERPROFILE '.local\bin'),
-    (Join-Path $env:USERPROFILE '.herdr\bin'),
-    (Join-Path $env:USERPROFILE '.herdr\current')
+    (Join-Path $env:LOCALAPPDATA 'Programs\herdr-app'),
+    (Join-Path $env:LOCALAPPDATA 'Programs\herdr-core')
 )
 function Update-AgentSessionPath {
     $env:Path = [Environment]::ExpandEnvironmentVariables((@([Environment]::GetEnvironmentVariable('Path', 'Machine'),
         [Environment]::GetEnvironmentVariable('Path', 'User'), ($candidates -join ';'), $env:Path) -join ';'))
 }
 foreach ($agent in @(
-    @{ name = 'codex'; url = 'https://chatgpt.com/codex/install.ps1' },
-    @{ name = 'claude'; url = 'https://claude.ai/install.ps1' },
-    @{ name = 'herdr'; url = 'https://herdr.dev/install.ps1' }
+    @{ name = 'codex'; url = 'https://chatgpt.com/codex/install.ps1'; versionPattern = '.' },
+    @{ name = 'claude'; url = 'https://claude.ai/install.ps1'; versionPattern = '.' },
+    @{ name = 'herdr-app'; url = 'https://releases.herdr.dev/app/install.ps1'; versionPattern = '^herdr-app\b' },
+    @{ name = 'herdr-core'; url = 'https://releases.herdr.dev/core/install.ps1'; versionPattern = '^hc\s+\d' }
 )) {
     Update-AgentSessionPath
     $command = Get-Command ($agent.name + '.exe') -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1
@@ -28,9 +29,8 @@ foreach ($agent in @(
     if ($command) {
         try {
             $version = (& $command.Source --version 2>&1 | Out-String).Trim()
-            $working = $LASTEXITCODE -eq 0
+            $working = ($LASTEXITCODE -eq 0) -and ($version -match $agent.versionPattern)
         } catch {
-            # Windows PowerShell 5 can turn native stderr into a terminating error.
             $working = $false
         }
     }
@@ -53,7 +53,7 @@ foreach ($agent in @(
         Update-AgentSessionPath
         $command = Get-Command ($agent.name + '.exe') -CommandType Application -ErrorAction Stop | Select-Object -First 1
         $version = (& $command.Source --version 2>&1 | Out-String).Trim()
-        if ($LASTEXITCODE -ne 0) { throw "$($agent.name) failed its post-install version check." }
+        if ($LASTEXITCODE -ne 0 -or -not ($version -match $agent.versionPattern)) { throw "$($agent.name) failed its post-install version check." }
     }
     $directory = Split-Path -Parent $command.Source
     $userPath = [Environment]::GetEnvironmentVariable('Path', 'User')
@@ -71,16 +71,19 @@ foreach ($agent in @(
     }
     $tools += [pscustomobject]@{ name = $agent.name; path = $command.Source; version = $version }
 }
-$herdrCommand = Get-Command herdr.exe -CommandType Application -ErrorAction SilentlyContinue
-if ($herdrCommand) {
-    $integration = & (Join-Path $PSScriptRoot 'install-herdr.ps1') -WhatIf:$WhatIfPreference -OutputJson | Select-Object -Last 1 | ConvertFrom-Json
+$herdrAppCommand = Get-Command herdr-app.exe -CommandType Application -ErrorAction SilentlyContinue
+$herdrCoreCommand = Get-Command herdr-core.exe -CommandType Application -ErrorAction SilentlyContinue
+$herdrAppPlanned = $WhatIfPreference -and ($planned -contains 'Install herdr-app')
+$herdrCorePlanned = $WhatIfPreference -and ($planned -contains 'Install herdr-core')
+if ($herdrAppCommand -or $herdrCoreCommand -or $herdrAppPlanned -or $herdrCorePlanned) {
+    $integration = & (Join-Path $PSScriptRoot 'install-herdr.ps1') -WhatIf:$WhatIfPreference -AssumeInstalled:($herdrAppPlanned -or $herdrCorePlanned) -OutputJson | Select-Object -Last 1 | ConvertFrom-Json
     $changed = $changed -or $integration.changed
     $planned += @($integration.planned)
-    if (Get-Command wt.exe -CommandType Application -ErrorAction SilentlyContinue) {
-        $autostart = & (Join-Path $PSScriptRoot 'set-herdr-autostart.ps1') -WhatIf:$WhatIfPreference -OutputJson | Select-Object -Last 1 | ConvertFrom-Json
-        $changed = $changed -or $autostart.changed
-        $planned += @($autostart.planned)
-    }
+}
+if ($herdrAppCommand -or $herdrAppPlanned) {
+    $autostart = & (Join-Path $PSScriptRoot 'set-herdr-autostart.ps1') -WhatIf:$WhatIfPreference -AssumeInstalled:$herdrAppPlanned -OutputJson | Select-Object -Last 1 | ConvertFrom-Json
+    $changed = $changed -or $autostart.changed
+    $planned += @($autostart.planned)
 }
 if (-not $WhatIfPreference) {
     $verification = & $windowsPowerShell -NoProfile -ExecutionPolicy Bypass -File (Join-Path $PSScriptRoot 'verify-agents.ps1') -OutputJson

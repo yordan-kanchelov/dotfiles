@@ -1,5 +1,5 @@
 #Requires -Version 5.1
-# Exercise the real font installer without touching the user's font registry key.
+param([switch]$Download)
 $ErrorActionPreference = 'Stop'
 $repo = Split-Path -Parent $PSScriptRoot
 $id = [guid]::NewGuid().ToString('N')
@@ -12,6 +12,18 @@ $arguments = @{
     RoamingAppDataDirectory = (Join-Path $fixtureRoot 'roaming')
     ProfilePath = (Join-Path $fixtureRoot 'profile.ps1')
     FontRegistryPath = $registryPath
+}
+$archiveFiles = @()
+if (-not $Download) {
+    $archiveSource = Join-Path ([IO.Path]::GetTempPath()) ('dotfiles-font-archive-' + $id)
+    New-Item -ItemType Directory -Path $archiveSource | Out-Null
+    foreach ($style in @('Bold', 'Italic', 'Regular')) {
+        $face = Join-Path $archiveSource "0xProtoNerdFont-$style.ttf"
+        [IO.File]::WriteAllText($face, "fixture $style")
+        $archiveFiles += $face
+    }
+    $arguments.FontArchive = $archiveSource + '.zip'
+    Compress-Archive -Path $archiveFiles -DestinationPath $arguments.FontArchive
 }
 New-Item -Path $registryPath | Out-Null
 New-ItemProperty -LiteralPath $registryPath -Name 'Unrelated font (TrueType)' -Value 'sentinel.ttf' -PropertyType String | Out-Null
@@ -32,6 +44,9 @@ try {
     if (Test-Path -LiteralPath (Join-Path $fixtureRoot 'home\.dotfiles_backup')) { throw 'Second run changed installed fonts.' }
     Write-Host 'PASS: font dry run, unrelated registration preservation and repeated font installation.'
 } finally {
-    # Only this generated leaf key is removed; no recursive registry removal.
     Remove-Item -LiteralPath $registryPath -Force
+    if ($archiveFiles.Count) {
+        Remove-Item -LiteralPath (@($archiveFiles) + $arguments.FontArchive) -Force -ErrorAction SilentlyContinue
+        Remove-Item -LiteralPath $archiveSource -ErrorAction SilentlyContinue
+    }
 }

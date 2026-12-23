@@ -1,24 +1,55 @@
 #!/usr/bin/env bash
-# Release-matched skills and integrations for installed dotfiles harnesses.
 set -euo pipefail
 check=false
-if [[ "${1:-}" == --check ]]; then check=true; shift; fi
-command -v herdr >/dev/null || { echo 'Herdr not installed; skipping'; exit 0; }
+assume_installed=false
+while (( $# > 0 )); do
+  case "$1" in
+    --check) check=true; shift ;;
+    --assume-installed) assume_installed=true; shift ;;
+    --) shift; break ;;
+    *) break ;;
+  esac
+done
+
+repo="$(cd "$(dirname "$0")/.." && pwd)"
+source_dir="$repo/agent-setup/universal/skills/herdr-core"
+if [[ ! -f "$source_dir/SKILL.md" || ! -f "$source_dir/LICENSE" ]]; then
+  echo "Missing bundled herdr-core skill at $source_dir" >&2
+  exit 1
+fi
+
+has_herdr_app_or_core() {
+  if command -v herdr-app >/dev/null 2>&1 || command -v herdr-core >/dev/null 2>&1; then
+    return 0
+  fi
+  if command -v hc >/dev/null 2>&1; then
+    local out
+    out=$(hc --version 2>/dev/null || true)
+    [[ "$out" =~ ^hc\ [0-9] ]] && return 0
+  fi
+  return 1
+}
+
+if ! $assume_installed && ! has_herdr_app_or_core; then
+  echo 'Herdr App/core not installed; skipping'
+  exit 0
+fi
+
 targets=("$@")
 if (( ${#targets[@]} == 0 )); then
-  for target in claude codex pi hermes; do
-    if command -v "$target" >/dev/null; then targets+=("$target"); fi
+  for target in claude codex pi hermes opencode agy; do
+    if command -v "$target" >/dev/null 2>&1; then targets+=("$target"); fi
   done
 fi
-skill=$(herdr --skill)
-status=$(herdr integration status)
-# Bash 3.2 (macOS) treats an empty array as unset under nounset.
+
 for target in ${targets[@]+"${targets[@]}"}; do
   case "$target" in
     claude) profile="${CLAUDE_CONFIG_DIR:-$HOME/.claude}" ;;
     codex) profile="${CODEX_HOME:-$HOME/.codex}" ;;
     pi) profile="${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}" ;;
     hermes) profile="${HERMES_HOME:-$HOME/.hermes}" ;;
+    opencode) profile="${OPENCODE_CONFIG_DIR:-${XDG_CONFIG_HOME:-$HOME/.config}/opencode}" ;;
+    agy|antigravity) profile="${ANTIGRAVITY_CONFIG_DIR:-$HOME/.gemini/config}" ;;
     *) echo "Unsupported dotfiles harness: $target" >&2; exit 1 ;;
   esac
   directory="$profile/skills"
@@ -31,31 +62,31 @@ for target in ${targets[@]+"${targets[@]}"}; do
       mv "$temporary" "$directory"
     fi
   fi
-  destination="$directory/herdr/SKILL.md"
-  if [[ ! -f "$destination" ]] || [[ "$(cat "$destination")" != "$skill" ]]; then
-    echo "changed: $target skill"
-    if ! $check; then
-      mkdir -p "$(dirname "$destination")"
-      printf '%s\n' "$skill" > "$destination"
-    fi
-  fi
-  if ! grep -q "^$target: current[ (]" <<< "$status"; then
-    echo "changed: $target integration"
-    if ! $check; then
-      case "$target" in
-        claude) config="$profile/settings.json" ;;
-        codex) config="$profile/config.toml" ;;
-        hermes) config="$profile/config.yaml" ;;
-        pi) config="" ;;
-      esac
-      if [[ -L "$config" ]]; then
-        temporary=$(mktemp)
-        cp -L "$config" "$temporary"
-        rm "$config"
-        cp "$temporary" "$config"
-        rm "$temporary"
+  destination="$directory/herdr-core"
+  needs_copy=false
+  if [[ -L "$destination" ]]; then
+    needs_copy=true
+  else
+    for file in SKILL.md LICENSE; do
+      if [[ -L "$destination/$file" || ! -f "$destination/$file" ]] || ! cmp -s "$source_dir/$file" "$destination/$file"; then
+        needs_copy=true
+        break
       fi
-      herdr integration install "$target"
+    done
+  fi
+  if $needs_copy; then
+    echo "changed: $target herdr-core skill"
+    if ! $check; then
+      if [[ -L "$destination" ]]; then
+        rm "$destination"
+      fi
+      mkdir -p "$destination"
+      for file in SKILL.md LICENSE; do
+        if [[ -L "$destination/$file" ]]; then
+          rm "$destination/$file"
+        fi
+        cp "$source_dir/$file" "$destination/$file"
+      done
     fi
   fi
 done
