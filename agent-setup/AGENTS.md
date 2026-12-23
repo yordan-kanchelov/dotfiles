@@ -34,4 +34,4 @@ python3 scripts/test-agent-setup-bundle.py
 
 Check the diff for unintended payload or inventory changes. Update `universal/skills.md`, the inventories, and the README overview by hand. CI runs the checker and tests; its ShellCheck scan excludes pinned upstream plugins so their bytes stay unchanged.
 
-For changed docs and skills, use `unslop` to revise prose, then run the bundled Sloptrim detector on each saved file. Preserve quotations, code, and upstream skill bodies. Review flagged spans rather than changing text solely to lower a score. An install check should also confirm native skill discovery after restarting or reloading the affected agent.
+For changed docs and skills, use `unslop` to revise prose. Preserve quotations, code, and upstream skill bodies. An install check should also confirm native skill discovery after restarting or reloading the affected agent.

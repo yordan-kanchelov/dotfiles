@@ -62,7 +62,7 @@ class SetupTests(unittest.TestCase):
             self.assertNotEqual(self.run_helper("--stage", harness, "--output", destination).returncode, 0)
             self.assertEqual(before, {p.relative_to(destination): p.read_bytes() for p in destination.rglob("*") if p.is_file()})
 
-    def test_stages_sloptrim_with_detector_and_native_claude_hooks(self):
+    def test_stages_standalone_skills_per_harness(self):
         for harness in ["claude", "codex", "hermes", "pi", "antigravity"]:
             with self.subTest(harness=harness):
                 destination = self.output / harness
@@ -72,20 +72,6 @@ class SetupTests(unittest.TestCase):
                 core = destination / "skills/herdr-core"
                 for relative in ["SKILL.md", "LICENSE"]:
                     self.assertEqual((core / relative).read_bytes(), (ROOT / "universal/skills/herdr-core" / relative).read_bytes())
-                skill = destination / "skills/sloptrim"
-                for relative in ["SKILL.md", "scripts/detect.py", "references/patterns.md", "LICENSE.txt", "NOTICE"]:
-                    self.assertEqual((skill / relative).read_bytes(), (ROOT / "universal/skills/sloptrim" / relative).read_bytes())
-                manifest = json.loads((skill / ".claude-plugin/plugin.json").read_text())
-                for events in manifest["hooks"].values():
-                    for event in events:
-                        for hook in event["hooks"]:
-                            script = hook["command"].split('${CLAUDE_PLUGIN_ROOT}/', 1)[1].rstrip('"')
-                            self.assertTrue((skill / script).is_file(), script)
-                draft = self.output / "draft.md"
-                draft.write_text("The setup copies this file. Run the command again to check it.\n")
-                report = subprocess.run([sys.executable, str(skill / "scripts/detect.py"), str(draft)], capture_output=True, text=True)
-                self.assertEqual(report.returncode, 0, report.stderr)
-                self.assertIsInstance(json.loads(report.stdout)["_metrics"]["ai_tell_score"], (int, float))
 
     def test_rejects_source_drift_before_staging(self):
         fixture = self.output / "fixture"
@@ -158,7 +144,7 @@ class SetupTests(unittest.TestCase):
             self.assertEqual(len(list((plugin / "skills").rglob("SKILL.md"))), count)
         self.assertTrue((destination / "plugins/agent-skills/references/security-checklist.md").is_file())
         self.assertTrue((destination / "plugins/agent-skills/agents/code-reviewer.md").is_file())
-        for skill in ["unslop", "sloptrim", "herdr-core"]:
+        for skill in ["unslop", "herdr-core"]:
             self.assertEqual((destination / "skills" / skill / "SKILL.md").read_bytes(), (ROOT / "universal/skills" / skill / "SKILL.md").read_bytes())
 
 

@@ -40,12 +40,6 @@ Agent Skills uses native Codex discovery. Its Claude slash-command wrappers and 
 
 Copy `universal/skills/unslop/` (also staged at `skills/unslop/`) into `$codex_config_home/skills/unslop/` using ordinary files. Keep its license and provenance beside SKILL.md. It is a loose skill, so no plugin registration or startup hook is needed.
 
-## Install Sloptrim
-
-Copy staged `skills/sloptrim/` into `$codex_config_home/skills/sloptrim/` as ordinary files. Keep its detector, references, hooks, and license files together. Use the loose skill for prose review and the global rule from [AGENTS.md](AGENTS.md) to check docs, READMEs, and skills before sharing them. This install uses Codex skill discovery and direct detector calls; Claude hooks are not registered.
-
-Start a fresh task to discover the skill. Run `python3 "$codex_config_home/skills/sloptrim/scripts/detect.py" README.md` and confirm a numeric `_metrics.ai_tell_score`.
-
 ## Add Herdr App/core
 
 With Herdr App and `herdr-core` (`hc`) installed, install the `herdr-core` skill from the repository root:

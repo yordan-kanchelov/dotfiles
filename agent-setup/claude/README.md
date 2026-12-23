@@ -49,19 +49,6 @@ Keep the destination's model and permission settings. Agent Skills adds native c
 
 Copy `universal/skills/unslop/` (also staged at `skills/unslop/`) into `$claude_config_home/skills/unslop/` using ordinary files. Keep its license and provenance beside SKILL.md. It is a loose skill, so no plugin registration or startup hook is needed.
 
-## Install Sloptrim
-
-The staged Sloptrim package includes its upstream marketplace and Claude hooks. Register the stable staged path, then install:
-
-```sh
-claude plugin marketplace add "$claude_catalogs/skills/sloptrim" --scope user
-claude plugin install sloptrim@sloptrim --scope user
-```
-
-If `sloptrim` is already registered from upstream, keep that registration when its installed revision matches the pin in the [shared guide](../universal/README.md#sloptrim). For an upstream install on a machine without the bundle, use `claude plugin marketplace add seyedehsanhadi/sloptrim` and the same install command; that follows upstream updates.
-
-If `/sloptrim` is absent from the command menu, copy the upstream wrapper from `skills/sloptrim/install/sloptrim-command.md` to `$claude_config_home/commands/sloptrim.md`, creating the parent directory. Preserve any existing custom command. Restart Claude, run `/sloptrim doctor`, then save a prose file and check `/sloptrim show`. The doctor checks local dependencies; the saved-file check confirms hook delivery. Use the detector directly for docs and skills as described in the shared guide.
-
 ## Add Herdr App/core
 
 With Herdr App and `herdr-core` (`hc`) installed, install the `herdr-core` skill from the repository root:

@@ -17,7 +17,7 @@ agy_stage="$HOME/.local/share/agent-setup/antigravity"
 python3 scripts/agent-setup-bundle.py --stage antigravity --output "$agy_stage"
 ```
 
-The command refuses an existing output directory. It writes `plugins/agent-skills/`, `plugins/mattpocock-skills/`, `plugins/ponytail/`, and standalone `skills/unslop/`, `skills/sloptrim/`, and `skills/herdr-core/`.
+The command refuses an existing output directory. It writes `plugins/agent-skills/`, `plugins/mattpocock-skills/`, `plugins/ponytail/`, and standalone `skills/unslop/` and `skills/herdr-core/`.
 
 Validate and install each plugin with `agy`:
 
@@ -36,7 +36,7 @@ Back up `~/.gemini/config/AGENTS.md` if present, then merge all rules from [Code
 
 ## Standalone skills and Herdr App/core
 
-Copy `skills/unslop/`, `skills/sloptrim/`, and `skills/herdr-core/` from `$agy_stage/skills/` into `~/.gemini/config/skills/` as ordinary directories. Keep each skill's license, scripts, and references intact. Sloptrim runs as a loose skill with direct detector calls (`python3 "$HOME/.gemini/config/skills/sloptrim/scripts/detect.py" README.md`); Claude hooks are not registered.
+Copy `skills/unslop/` and `skills/herdr-core/` from `$agy_stage/skills/` into `~/.gemini/config/skills/` as ordinary directories. Keep each skill's license, scripts, and references intact.
 
 You can also refresh `herdr-core` from the repository root with:
 
@@ -46,4 +46,4 @@ bash scripts/install-herdr.sh agy
 
 ## Verify
 
-Run `agy plugin list` and confirm `agent-skills` (25 skills, 4 agents), `mattpocock-skills` (27 skills), `ponytail` (6 skills), and any existing plugins (such as `chrome-devtools-plugin`) are enabled. Confirm `~/.gemini/config/skills/{unslop,sloptrim,herdr-core}/SKILL.md` and `~/.gemini/config/AGENTS.md` exist. Start a fresh `agy` session to verify discovery.
+Run `agy plugin list` and confirm `agent-skills` (25 skills, 4 agents), `mattpocock-skills` (27 skills), `ponytail` (6 skills), and any existing plugins (such as `chrome-devtools-plugin`) are enabled. Confirm `~/.gemini/config/skills/{unslop,herdr-core}/SKILL.md` and `~/.gemini/config/AGENTS.md` exist. Start a fresh `agy` session to verify discovery.
