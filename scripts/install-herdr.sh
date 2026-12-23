@@ -12,11 +12,14 @@ while (( $# > 0 )); do
 done
 
 repo="$(cd "$(dirname "$0")/.." && pwd)"
-source_dir="$repo/agent-setup/universal/skills/herdr-core"
-if [[ ! -f "$source_dir/SKILL.md" || ! -f "$source_dir/LICENSE" ]]; then
-  echo "Missing bundled herdr-core skill at $source_dir" >&2
-  exit 1
-fi
+skills_source="$repo/agent-setup/universal/skills"
+bundled=(herdr-core/SKILL.md herdr-core/LICENSE herdr-agents/SKILL.md)
+for file in "${bundled[@]}"; do
+  if [[ ! -f "$skills_source/$file" ]]; then
+    echo "Missing bundled Herdr skill file at $skills_source/$file" >&2
+    exit 1
+  fi
+done
 
 has_herdr_app_or_core() {
   if command -v herdr-app >/dev/null 2>&1 || command -v herdr-core >/dev/null 2>&1; then
@@ -62,31 +65,36 @@ for target in ${targets[@]+"${targets[@]}"}; do
       mv "$temporary" "$directory"
     fi
   fi
-  destination="$directory/herdr-core"
-  needs_copy=false
-  if [[ -L "$destination" ]]; then
-    needs_copy=true
-  else
-    for file in SKILL.md LICENSE; do
-      if [[ -L "$destination/$file" || ! -f "$destination/$file" ]] || ! cmp -s "$source_dir/$file" "$destination/$file"; then
-        needs_copy=true
-        break
-      fi
-    done
-  fi
-  if $needs_copy; then
-    echo "changed: $target herdr-core skill"
-    if ! $check; then
-      if [[ -L "$destination" ]]; then
-        rm "$destination"
-      fi
-      mkdir -p "$destination"
-      for file in SKILL.md LICENSE; do
-        if [[ -L "$destination/$file" ]]; then
-          rm "$destination/$file"
+  for skill in herdr-core herdr-agents; do
+    source_dir="$skills_source/$skill"
+    files=(SKILL.md)
+    if [[ "$skill" == herdr-core ]]; then files+=(LICENSE); fi
+    destination="$directory/$skill"
+    needs_copy=false
+    if [[ -L "$destination" ]]; then
+      needs_copy=true
+    else
+      for file in "${files[@]}"; do
+        if [[ -L "$destination/$file" || ! -f "$destination/$file" ]] || ! cmp -s "$source_dir/$file" "$destination/$file"; then
+          needs_copy=true
+          break
         fi
-        cp "$source_dir/$file" "$destination/$file"
       done
     fi
-  fi
+    if $needs_copy; then
+      echo "changed: $target $skill skill"
+      if ! $check; then
+        if [[ -L "$destination" ]]; then
+          rm "$destination"
+        fi
+        mkdir -p "$destination"
+        for file in "${files[@]}"; do
+          if [[ -L "$destination/$file" ]]; then
+            rm "$destination/$file"
+          fi
+          cp "$source_dir/$file" "$destination/$file"
+        done
+      fi
+    fi
+  done
 done

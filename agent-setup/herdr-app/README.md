@@ -11,7 +11,7 @@ Four third-party mods for Herdr App, pinned and vendored unchanged, plus one loc
 
 The mods target Herdr App. Its terminals run in `herdr-core`, controlled by `hc`. Herdr App/core is the default Herdr setup in this repository (standalone `herdr` TUI uses a separate server and is retired).
 
-For agents, install the bundled `herdr-core` skill (`bash scripts/install-herdr.sh` or staged `skills/herdr-core/`). It routes agents to `hc --skill` for terminals and coordination and `herdr-app --skill` for window changes. See the [shared Herdr guide](../universal/README.md#herdr).
+For agents, install the bundled `herdr-core` and `herdr-agents` skills (`bash scripts/install-herdr.sh` or the staged copies). `herdr-core` routes agents to `hc --skill` for terminals and coordination and `herdr-app --skill` for window changes. See the [shared Herdr guide](../universal/README.md#herdr).
 
 ## Install
 
@@ -32,9 +32,9 @@ For agents, install the bundled `herdr-core` skill (`bash scripts/install-herdr.
 
 ## Install the agent skill
 
-The shared [herdr-core skill](../universal/skills/herdr-core/SKILL.md) is the upstream router for App terminals and agent coordination. It also points to `herdr-app --skill` for window changes. Both manuals come from the installed binaries.
+The shared [herdr-core skill](../universal/skills/herdr-core/SKILL.md) is the upstream router for App terminals and agent coordination. It also points to `herdr-app --skill` for window changes. Both manuals come from the installed binaries. The [herdr-agents skill](../universal/skills/herdr-agents/SKILL.md) holds this repository's rules for running other agents from Herdr.
 
-Run `bash scripts/install-herdr.sh` from the repo root (or copy staged `skills/herdr-core/` into each profile's `skills/herdr-core/` using ordinary copies, backing up any existing directory first). It covers Claude, Codex, Antigravity (`agy`), Hermes, Pi, and OpenCode. Merge the matching [Claude](../claude/CLAUDE.md) or [Codex](../codex/AGENTS.md) rules into each profile's global instructions, then restart the agent to discover the skill.
+Run `bash scripts/install-herdr.sh` from the repo root (or copy staged `skills/herdr-core/` and `skills/herdr-agents/` into each profile's `skills/` directory using ordinary copies, backing up any existing directory first). It covers Claude, Codex, Antigravity (`agy`), Hermes, Pi, and OpenCode. Merge the matching [Claude](../claude/CLAUDE.md) or [Codex](../codex/AGENTS.md) rules into each profile's global instructions, then restart the agent to discover the skill.
 
 ## Prefix keys
 

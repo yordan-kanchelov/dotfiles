@@ -11,17 +11,17 @@ hermes_stage="$HOME/.local/share/agent-setup/hermes"
 python3 scripts/agent-setup-bundle.py --stage hermes --output "$hermes_stage"
 ```
 
-The result contains `plugins/agent-skills/`, `skills/unslop/`, `skills/sloptrim/`, and `skills/herdr-core/`. Keep the Agent Skills package intact so its root references resolve. Use the installed `hermes plugins --help` and native install/enable commands for the plugin. Place standalone skills under `${HERMES_HOME:-$HOME/.hermes}/skills/` as ordinary files. Preserve existing skills, models, providers, permissions, and hooks.
+The result contains `plugins/agent-skills/`, `skills/unslop/`, `skills/sloptrim/`, `skills/herdr-core/`, and `skills/herdr-agents/`. Keep the Agent Skills package intact so its root references resolve. Use the installed `hermes plugins --help` and native install/enable commands for the plugin. Place standalone skills under `${HERMES_HOME:-$HOME/.hermes}/skills/` as ordinary files. Preserve existing skills, models, providers, permissions, and hooks.
 
 ## Herdr App/core
 
-With Herdr App and `herdr-core` (`hc`) installed, install the `herdr-core` skill from the repository root:
+With Herdr App and `herdr-core` (`hc`) installed, install the `herdr-core` and `herdr-agents` skills from the repository root:
 
 ```sh
 bash scripts/install-herdr.sh hermes
 ```
 
-Or copy staged `skills/herdr-core/` into `${HERMES_HOME:-$HOME/.hermes}/skills/herdr-core/` as ordinary files. Merge the Herdr App/core rules from [Codex's AGENTS.md](../codex/AGENTS.md) into `${HERMES_HOME:-$HOME/.hermes}/SOUL.md`. Herdr App/core reads agent state natively through OSC 7501 and does not require standalone TUI plugins. See the [shared Herdr guide](../universal/README.md#herdr).
+Or copy staged `skills/herdr-core/` into `${HERMES_HOME:-$HOME/.hermes}/skills/herdr-core/` as ordinary files. Do the same for `skills/herdr-agents/`, which holds the rules for running other agents from Herdr. Herdr App/core reads agent state natively through OSC 7501 and does not require standalone TUI plugins. See the [shared Herdr guide](../universal/README.md#herdr).
 
 ## Install Sloptrim
 

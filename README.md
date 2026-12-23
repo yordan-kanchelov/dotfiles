@@ -192,8 +192,9 @@ runs inside Ubuntu. It requires Windows interop to be enabled in WSL. Linux term
 remain managed by `setup.yml`. Sign in to each CLI separately; no credentials are copied.
 
 The repository no longer ships or deploys Claude/Codex instructions, configuration,
-commands, or rules. Separately, Herdr setup installs the bundled Herdr App/core router skill
-(`agent-setup/universal/skills/herdr-core/`) into each installed harness profile. That skill
+commands, or rules. Separately, Herdr setup installs two bundled skills into each installed
+harness profile: the App/core router (`agent-setup/universal/skills/herdr-core/`) and the rules
+for running other agents from Herdr (`agent-setup/universal/skills/herdr-agents/`). The router
 loads the current `hc --skill` and `herdr-app --skill` manuals directly from the installed
 binaries. Herdr App/core tracks agent state natively through OSC 7501 and does not install
 standalone TUI hook integrations. Herdr setup converts whole-directory skills links to local
@@ -208,7 +209,7 @@ Herdr's own migration there needs readable link targets, so replace dangling lin
 removed bundles by hand.
 
 On macOS and Debian/Ubuntu (including WSL), `setup.yml` installs Herdr App and `herdr-core`
-(`hc`) and copies `skills/herdr-core/` to installed Claude, Codex, Pi, Hermes, OpenCode, and
+(`hc`) and copies both Herdr skills to installed Claude, Codex, Pi, Hermes, OpenCode, and
 Antigravity (`agy`) profiles. It does not install agent CLIs. Run this step through Ansible,
 inspect planned changes, or select individual harnesses:
 

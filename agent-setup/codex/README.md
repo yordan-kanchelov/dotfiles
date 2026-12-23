@@ -48,13 +48,13 @@ Start a fresh task to discover the skill. Run `python3 "$codex_config_home/skill
 
 ## Add Herdr App/core
 
-With Herdr App and `herdr-core` (`hc`) installed, install the `herdr-core` skill from the repository root:
+With Herdr App and `herdr-core` (`hc`) installed, install the `herdr-core` and `herdr-agents` skills from the repository root:
 
 ```sh
 bash scripts/install-herdr.sh codex
 ```
 
-Or copy staged `skills/herdr-core/` to `$codex_config_home/skills/herdr-core/` using ordinary files, backing up any existing directory first. Merge the Herdr App/core rules from [AGENTS.md](AGENTS.md). Herdr App/core reads agent state natively through OSC 7501 and does not require standalone TUI hooks. See the [shared Herdr guide](../universal/README.md#herdr) and [App setup](../herdr-app/README.md).
+Or copy staged `skills/herdr-core/` to `$codex_config_home/skills/herdr-core/` using ordinary files, backing up any existing directory first. Do the same for `skills/herdr-agents/`, which holds the rules for running other agents from Herdr. Herdr App/core reads agent state natively through OSC 7501 and does not require standalone TUI hooks. See the [shared Herdr guide](../universal/README.md#herdr) and [App setup](../herdr-app/README.md).
 
 ## Verify
 

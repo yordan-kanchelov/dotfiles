@@ -69,6 +69,7 @@ class SetupTests(unittest.TestCase):
                 result = self.run_helper("--stage", harness, "--output", destination)
                 self.assertEqual(result.returncode, 0, result.stderr)
                 self.assertEqual((destination / "skills/unslop/SKILL.md").read_bytes(), (ROOT / "universal/skills/unslop/SKILL.md").read_bytes())
+                self.assertEqual((destination / "skills/herdr-agents/SKILL.md").read_bytes(), (ROOT / "universal/skills/herdr-agents/SKILL.md").read_bytes())
                 core = destination / "skills/herdr-core"
                 for relative in ["SKILL.md", "LICENSE"]:
                     self.assertEqual((core / relative).read_bytes(), (ROOT / "universal/skills/herdr-core" / relative).read_bytes())
@@ -158,7 +159,7 @@ class SetupTests(unittest.TestCase):
             self.assertEqual(len(list((plugin / "skills").rglob("SKILL.md"))), count)
         self.assertTrue((destination / "plugins/agent-skills/references/security-checklist.md").is_file())
         self.assertTrue((destination / "plugins/agent-skills/agents/code-reviewer.md").is_file())
-        for skill in ["unslop", "sloptrim", "herdr-core"]:
+        for skill in ["unslop", "sloptrim", "herdr-core", "herdr-agents"]:
             self.assertEqual((destination / "skills" / skill / "SKILL.md").read_bytes(), (ROOT / "universal/skills" / skill / "SKILL.md").read_bytes())
 
 

@@ -83,6 +83,12 @@ Version 1.16.0. Used by claude, codex, antigravity, hermes, pi.
 
 - `unslop`
 
+## herdr-agents (1)
+
+Version 1.0.0, written in this repository. Used by claude, codex, antigravity, hermes, and pi (and installed for opencode via `scripts/install-herdr.sh`). Rules for running other agents and reviews from Herdr. T3 Code uses its own tools.
+
+- `herdr-agents`
+
 ## herdr-core (1)
 
 Revision `2e8ebb3cdc236a679d4e9ccdaa3a28c5098b8fe9`. Used by claude, codex, antigravity, hermes, and pi (and installed for opencode via `scripts/install-herdr.sh`). The router loads `hc --skill` and `herdr-app --skill` from the installed Herdr App/core binaries.

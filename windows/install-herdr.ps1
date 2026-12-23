@@ -25,11 +25,13 @@ if (-not $AssumeInstalled) {
     if (-not $hasHerdr) { throw 'Herdr App/core (herdr-core.exe, hc.exe, or herdr-app.exe) is not installed.' }
 }
 $repoRoot = Split-Path -Parent $PSScriptRoot
-$sourceDir = Join-Path $repoRoot 'agent-setup\universal\skills\herdr-core'
-$sourceFiles = @('SKILL.md', 'LICENSE')
-foreach ($file in $sourceFiles) {
-    if (-not (Test-Path -LiteralPath (Join-Path $sourceDir $file))) {
-        throw "Missing bundled herdr-core skill file: $file"
+$skillsSource = Join-Path $repoRoot 'agent-setup\universal\skills'
+$bundled = [ordered]@{ 'herdr-core' = @('SKILL.md', 'LICENSE'); 'herdr-agents' = @('SKILL.md') }
+foreach ($skill in $bundled.Keys) {
+    foreach ($file in $bundled[$skill]) {
+        if (-not (Test-Path -LiteralPath (Join-Path (Join-Path $skillsSource $skill) $file))) {
+            throw "Missing bundled $skill skill file: $file"
+        }
     }
 }
 $changed = $false
@@ -52,42 +54,46 @@ foreach ($target in $Targets) {
             $changed = $true
         }
     }
-    $destinationDir = Join-Path $skillsDirectory 'herdr-core'
-    $destDirItem = Get-Item -LiteralPath $destinationDir -Force -ErrorAction SilentlyContinue
-    $needsCopy = [bool]($destDirItem -and $destDirItem.LinkType)
-    if (-not $needsCopy) {
-        foreach ($file in $sourceFiles) {
-            $sourcePath = Join-Path $sourceDir $file
-            $destPath = Join-Path $destinationDir $file
-            $destItem = Get-Item -LiteralPath $destPath -Force -ErrorAction SilentlyContinue
-            if (-not $destItem -or $destItem.LinkType) {
-                $needsCopy = $true
-                break
-            }
-            $expected = [IO.File]::ReadAllBytes($sourcePath)
-            $current = [IO.File]::ReadAllBytes($destPath)
-            if ($expected.Length -ne $current.Length -or [Linq.Enumerable]::SequenceEqual($expected, $current) -eq $false) {
-                $needsCopy = $true
-                break
-            }
-        }
-    }
-    if ($needsCopy) {
-        $planned += "Install $target herdr-core skill"
-        if ($PSCmdlet.ShouldProcess($destinationDir, 'Install bundled herdr-core skill')) {
-            if ($destDirItem -and $destDirItem.LinkType) {
-                [IO.Directory]::Delete($destinationDir)
-            }
-            New-Item -ItemType Directory -Path $destinationDir -Force | Out-Null
+    foreach ($skill in $bundled.Keys) {
+        $sourceDir = Join-Path $skillsSource $skill
+        $sourceFiles = $bundled[$skill]
+        $destinationDir = Join-Path $skillsDirectory $skill
+        $destDirItem = Get-Item -LiteralPath $destinationDir -Force -ErrorAction SilentlyContinue
+        $needsCopy = [bool]($destDirItem -and $destDirItem.LinkType)
+        if (-not $needsCopy) {
             foreach ($file in $sourceFiles) {
+                $sourcePath = Join-Path $sourceDir $file
                 $destPath = Join-Path $destinationDir $file
                 $destItem = Get-Item -LiteralPath $destPath -Force -ErrorAction SilentlyContinue
-                if ($destItem -and $destItem.LinkType) {
-                    Remove-Item -LiteralPath $destPath -Force
+                if (-not $destItem -or $destItem.LinkType) {
+                    $needsCopy = $true
+                    break
                 }
-                Copy-Item -LiteralPath (Join-Path $sourceDir $file) -Destination $destPath -Force
+                $expected = [IO.File]::ReadAllBytes($sourcePath)
+                $current = [IO.File]::ReadAllBytes($destPath)
+                if ($expected.Length -ne $current.Length -or [Linq.Enumerable]::SequenceEqual($expected, $current) -eq $false) {
+                    $needsCopy = $true
+                    break
+                }
             }
-            $changed = $true
+        }
+        if ($needsCopy) {
+            $planned += "Install $target $skill skill"
+            if ($PSCmdlet.ShouldProcess($destinationDir, "Install bundled $skill skill")) {
+                if ($destDirItem -and $destDirItem.LinkType) {
+                    [IO.Directory]::Delete($destinationDir)
+                }
+                New-Item -ItemType Directory -Path $destinationDir -Force | Out-Null
+                foreach ($file in $sourceFiles) {
+                    $destPath = Join-Path $destinationDir $file
+                    $destItem = Get-Item -LiteralPath $destPath -Force -ErrorAction SilentlyContinue
+                    if ($destItem -and $destItem.LinkType) {
+                        Remove-Item -LiteralPath $destPath -Force
+                    }
+                    Copy-Item -LiteralPath (Join-Path $sourceDir $file) -Destination $destPath -Force
+                }
+                $changed = $true
+            }
         }
     }
 }

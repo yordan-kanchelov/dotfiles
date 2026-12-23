@@ -1,6 +1,6 @@
 # Shared skills
 
-Shared plugin payloads live under `plugins/`; standalone `unslop`, Sloptrim and the `herdr-core` router live under `skills/`. Each harness supplies its native manifests separately. Keep each package intact so relative references, agent prompts, and licenses remain available.
+Shared plugin payloads live under `plugins/`; standalone `unslop`, Sloptrim, the `herdr-core` router and `herdr-agents` live under `skills/`. Each harness supplies its native manifests separately. Keep each package intact so relative references, agent prompts, and licenses remain available.
 
 | Payload | Version | Skills | Used by |
 | --- | --- | --- | --- |
@@ -10,6 +10,7 @@ Shared plugin payloads live under `plugins/`; standalone `unslop`, Sloptrim and 
 | `skills/unslop/` | pinned from 1.16.0 | 1 | Claude, Codex, Antigravity, Hermes, and Pi |
 | `skills/sloptrim/` | 0.9.6 | 1 | Claude, Codex, Antigravity, Hermes, and Pi |
 | `skills/herdr-core/` | git-2e8ebb3 | 1 | Claude, Codex, Antigravity, Hermes, and Pi |
+| `skills/herdr-agents/` | 1.0.0 | 1 | Claude, Codex, Antigravity, Hermes, and Pi |
 
 [Agent Skills](https://github.com/addyosmani/agent-skills) replaces Open Pstack. It is pinned to `aeac41d4d005999432bb7312f7ff06383a91d59d`. Its root `references/` directory is retained because per-skill copies alone lose shared checklists. Native manifests do not wire the standalone SessionStart helper. Keep the `using-agent-skills` body out of always-on instructions.
 
@@ -23,7 +24,7 @@ Keep existing model choices, native permission boundaries, and hook trust. Workf
 
 ## Global instructions
 
-Merge all global rules from the harness guide into the destination's instructions. Claude and Codex templates include prose, context, and external agent rules. Preserve other user guidance. Skills use native discovery; keep obsolete Pstack routing out of the profile.
+Merge all global rules from the harness guide into the destination's instructions. Claude and Codex templates include prose and context rules, plus one rule that picks the orchestrator. The rules for running other agents from Herdr live in the [herdr-agents skill](skills/herdr-agents/SKILL.md). Preserve other user guidance. Skills use native discovery; keep obsolete Pstack routing out of the profile.
 
 Ponytail defaults to full mode. Its task ledger and optional webhook remain destination settings; this bundle contains no user configuration or data.
 
@@ -46,6 +47,8 @@ python3 /absolute/path/to/sloptrim/scripts/detect.py README.md
 Read `_metrics.ai_tell_score` and the flagged spans. Revise only prose that needs it, preserve facts and code, and score the saved file again. When writing docs, READMEs, or skills, pair the `unslop` skill with Sloptrim. Use `unslop` to revise prose, then score the saved files with Sloptrim before committing or sharing them. Instruction files and skills need this explicit check because the Claude save hook exempts them. Keep third-party skill bodies unchanged.
 
 ## External agents
+
+In T3 Code, use T3's own orchestration tools. This section covers Herdr and plain terminals.
 
 When the user requests another agent, use the requested harness and model. Inside Herdr App/core, read `hc --skill` and follow its interactive-agent workflow, including `--bg` and Codex `--no-daemon`. Outside Herdr core, or when an isolated headless result to parse is requested, prefer the harness's native headless CLI for reviews and second opinions. Keep review isolation on each headless invocation; the Codex profile's interactive approval and sandbox defaults stay unchanged.
 
@@ -101,15 +104,15 @@ Keep generated guides unchanged. The shared `herdr-core` skill is an unchanged u
 
 The App's guide at `${HERDR_APP_HOME:-$HOME/.config/herdr-app}/AGENTS.md` is rewritten on startup. Read it before customizing the App. The [App bundle](../herdr-app/README.md) installs pinned mods, prefix keys, and the focus layout.
 
-## Install the Herdr App/core skill
+## Install the Herdr skills
 
-From the repository root, install or refresh `skills/herdr-core/` across every detected Claude, Codex, Pi, Hermes, OpenCode, and Antigravity (`agy`) profile:
+From the repository root, install or refresh `skills/herdr-core/` and `skills/herdr-agents/` across every detected Claude, Codex, Pi, Hermes, OpenCode, and Antigravity (`agy`) profile:
 
 ```sh
 bash scripts/install-herdr.sh
 ```
 
-Or run `ansible-playbook setup.yml --tags herdr` (which also installs Herdr App and `herdr-core` when missing). The script copies the bundled `agent-setup/universal/skills/herdr-core/` directory (`SKILL.md` and `LICENSE`) and respects `CLAUDE_CONFIG_DIR`, `CODEX_HOME`, `PI_CODING_AGENT_DIR`, `HERMES_HOME`, `OPENCODE_CONFIG_DIR`, `XDG_CONFIG_HOME`, and the script-only `ANTIGRAVITY_CONFIG_DIR` override (`agy` itself reads `~/.gemini/config`). Herdr App/core reads agent state natively through OSC 7501 and does not require standalone TUI hook integrations. Windows uses `.\windows\install-herdr.ps1` for Claude and Codex.
+Or run `ansible-playbook setup.yml --tags herdr` (which also installs Herdr App and `herdr-core` when missing). The script copies both directories from `agent-setup/universal/skills/` and respects `CLAUDE_CONFIG_DIR`, `CODEX_HOME`, `PI_CODING_AGENT_DIR`, `HERMES_HOME`, `OPENCODE_CONFIG_DIR`, `XDG_CONFIG_HOME`, and the script-only `ANTIGRAVITY_CONFIG_DIR` override (`agy` itself reads `~/.gemini/config`). Herdr App/core reads agent state natively through OSC 7501 and does not require standalone TUI hook integrations. Windows uses `.\windows\install-herdr.ps1` for Claude and Codex.
 
 Inspect planned changes without writing:
 
