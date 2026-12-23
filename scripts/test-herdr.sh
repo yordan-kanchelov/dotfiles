@@ -5,6 +5,7 @@ repo="$(cd "$scripts_dir/.." && pwd)"
 installer="$scripts_dir/install-herdr.sh"
 app_installer="$scripts_dir/install-herdr-app.sh"
 source_dir="$repo/agent-setup/universal/skills/herdr-core"
+agents_source="$repo/agent-setup/universal/skills/herdr-agents"
 
 fixture=$(mktemp -d)
 trap 'rm -rf "$fixture"' EXIT
@@ -73,6 +74,7 @@ ln -s "$fixture/repo/skills" "$HOME/.claude/skills"
 grep -q 'changed: claude skills directory' "$fixture/preview"
 grep -q 'changed: claude herdr-core skill' "$fixture/preview"
 grep -q 'changed: codex herdr-core skill' "$fixture/preview"
+grep -q 'changed: codex herdr-agents skill' "$fixture/preview"
 
 "$BASH" "$installer" claude codex > "$fixture/first"
 [[ ! -L "$HOME/.claude/skills" ]]
@@ -82,7 +84,13 @@ cmp -s "$source_dir/SKILL.md" "$HOME/.claude/skills/herdr-core/SKILL.md"
 cmp -s "$source_dir/LICENSE" "$HOME/.claude/skills/herdr-core/LICENSE"
 cmp -s "$source_dir/SKILL.md" "$HOME/.codex/skills/herdr-core/SKILL.md"
 cmp -s "$source_dir/LICENSE" "$HOME/.codex/skills/herdr-core/LICENSE"
+cmp -s "$agents_source/SKILL.md" "$HOME/.claude/skills/herdr-agents/SKILL.md"
+cmp -s "$agents_source/SKILL.md" "$HOME/.codex/skills/herdr-agents/SKILL.md"
 [[ -z "$("$BASH" "$installer" claude codex)" ]]
+
+echo stale > "$HOME/.codex/skills/herdr-agents/SKILL.md"
+[[ "$("$BASH" "$installer" codex)" == 'changed: codex herdr-agents skill' ]]
+cmp -s "$agents_source/SKILL.md" "$HOME/.codex/skills/herdr-agents/SKILL.md"
 
 mkdir -p "$fixture/external-skill"
 echo 'external-dir-sentinel' > "$fixture/external-skill/SKILL.md"
@@ -131,6 +139,7 @@ grep -q 'changed: agy herdr-core skill' "$fixture/six-agent-preview"
 for dir in "$CLAUDE_CONFIG_DIR" "$CODEX_HOME" "$PI_CODING_AGENT_DIR" "$HERMES_HOME" "$OPENCODE_CONFIG_DIR" "$ANTIGRAVITY_CONFIG_DIR"; do
   cmp -s "$source_dir/SKILL.md" "$dir/skills/herdr-core/SKILL.md"
   cmp -s "$source_dir/LICENSE" "$dir/skills/herdr-core/LICENSE"
+  cmp -s "$agents_source/SKILL.md" "$dir/skills/herdr-agents/SKILL.md"
 done
 [[ ! -e "$HOME/.pi" && ! -e "$HOME/.hermes" && ! -e "$HOME/.config/opencode" && ! -e "$HOME/.gemini" ]]
 [[ -z "$("$BASH" "$installer")" ]]

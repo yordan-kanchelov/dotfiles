@@ -54,13 +54,13 @@ Run `pi mcp list` to check connections. Restart Pi after migration so it loads n
 
 ## Herdr App/core
 
-With Herdr App and `herdr-core` (`hc`) installed, install the `herdr-core` skill from the repository root:
+With Herdr App and `herdr-core` (`hc`) installed, install the `herdr-core` and `herdr-agents` skills from the repository root:
 
 ```sh
 bash scripts/install-herdr.sh pi
 ```
 
-Or copy staged `skills/herdr-core/` into `${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/skills/herdr-core/` as ordinary files. Merge the Herdr App/core rules from [Codex's AGENTS.md](../codex/AGENTS.md) into `${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/AGENTS.md`. Herdr App/core reads agent state natively through OSC 7501 and does not require standalone TUI extensions. See the [shared Herdr guide](../universal/README.md#herdr).
+Or copy staged `skills/herdr-core/` into `${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/skills/herdr-core/` as ordinary files. Do the same for `skills/herdr-agents/`, which holds the rules for running other agents from Herdr. Herdr App/core reads agent state natively through OSC 7501 and does not require standalone TUI extensions. See the [shared Herdr guide](../universal/README.md#herdr).
 
 ## Install Sloptrim and Unslop
 

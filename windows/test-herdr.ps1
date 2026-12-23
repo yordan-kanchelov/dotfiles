@@ -15,7 +15,7 @@ try {
     $env:CODEX_HOME = $null
     $installer = Join-Path $PSScriptRoot 'install-herdr.ps1'
     $preview = & $installer -WhatIf -OutputJson | Select-Object -Last 1 | ConvertFrom-Json
-    if ($preview.changed -or $preview.planned.Count -ne 2) { throw 'Invalid initial preview.' }
+    if ($preview.changed -or $preview.planned.Count -ne 4) { throw 'Invalid initial preview.' }
     if (Test-Path (Join-Path $taskProfile '.claude')) { throw 'Preview wrote to the profile.' }
     $fixtureSkills = Join-Path $taskProfile 'repo-skills'
     New-Item -ItemType Directory -Path $fixtureSkills | Out-Null
@@ -30,6 +30,7 @@ try {
     foreach ($target in @('claude', 'codex')) {
         if (-not (Test-Path (Join-Path $taskProfile ".$target\skills\herdr-core\SKILL.md"))) { throw "Missing $target skill" }
         if (-not (Test-Path (Join-Path $taskProfile ".$target\skills\herdr-core\LICENSE"))) { throw "Missing $target license" }
+        if (-not (Test-Path (Join-Path $taskProfile ".$target\skills\herdr-agents\SKILL.md"))) { throw "Missing $target herdr-agents skill" }
     }
     foreach ($run in 1..2) {
         $repeat = & $installer -OutputJson | ConvertFrom-Json

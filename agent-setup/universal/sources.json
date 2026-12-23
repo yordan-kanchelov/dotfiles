@@ -207,6 +207,32 @@
       "notes": "Unchanged upstream skill, detector, references, hooks, command wrapper, Cursor rule, and Claude marketplace. Claude registers the staged skill root as a native marketplace; other hosts install it as a loose skill."
     },
     {
+      "name": "herdr-agents",
+      "kind": "skill",
+      "version": "1.0.0",
+      "source": "https://github.com/yordan-kanchelov/dotfiles",
+      "revision": null,
+      "origin": "Written in this repository. Edit it here, then update the hash.",
+      "payload": "universal/skills/herdr-agents",
+      "overlays": {},
+      "artifacts": [
+        {
+          "path": "universal/skills/herdr-agents",
+          "tree_sha256": "6844d69e256d0e8ec096fb7506b9c857a1e89ad8739fc9c72fcd6a68e17590ce",
+          "file_count": 1
+        }
+      ],
+      "skill_count": 1,
+      "marketplaces": {},
+      "hosts": [
+        "claude",
+        "codex",
+        "hermes",
+        "pi",
+        "antigravity"
+      ]
+    },
+    {
       "name": "herdr-core",
       "kind": "skill",
       "version": "git-2e8ebb3",

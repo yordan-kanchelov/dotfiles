@@ -8,7 +8,7 @@ For an agent preparing a machine, start with [universal/](universal/README.md), 
 2. Run `python3 scripts/agent-setup-bundle.py` from the repository root to verify the bundled sources.
 3. Stage the plugins and standalone skills using the command in your harness guide. Staging combines shared payloads with native manifests in a new directory; it does not install anything.
 4. Register the staged marketplaces, install missing plugins, and merge the harness settings into the destination profile. Preserve unrelated settings and existing permissions.
-5. Install Sloptrim, standalone `unslop`, and `herdr-core` as described in the harness guide (or run `bash scripts/install-herdr.sh` for the `herdr-core` skill across installed harnesses). Verify native plugin listings and start a fresh agent session.
+5. Install Sloptrim, standalone `unslop`, `herdr-core`, and `herdr-agents` as described in the harness guide (or run `bash scripts/install-herdr.sh` for the two Herdr skills across installed harnesses). Verify native plugin listings and start a fresh agent session.
 
 Use ordinary files and native plugin management. Keep credentials, account connections, transcripts, project trust, and hook-trust records on the destination. Model choices and external provider setup remain user decisions.
 

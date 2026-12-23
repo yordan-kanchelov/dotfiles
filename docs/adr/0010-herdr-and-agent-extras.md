@@ -10,7 +10,12 @@ Herdr replaces tmux for agent work, on Unix and on native Windows. `agent-setup/
 
 ### Herdr TUI (retired)
 
-- The standalone Herdr TUI is no longer installed or configured. Setup installs Herdr App and `herdr-core` (`hc`) through `scripts/install-herdr-app.sh`, and `scripts/install-herdr.sh` installs only the `herdr-core` router skill. `.config/herdr/config.toml` and the `herdr` Homebrew formula are gone. On Windows, `windows/profile.ps1` backs the familiar tmux shortcuts with `hc`.
+- The standalone Herdr TUI is no longer installed or configured. Setup installs Herdr App and `herdr-core` (`hc`) through `scripts/install-herdr-app.sh`, and `scripts/install-herdr.sh` installs the `herdr-core` router skill and `herdr-agents`. `.config/herdr/config.toml` and the `herdr` Homebrew formula are gone. On Windows, `windows/profile.ps1` backs the familiar tmux shortcuts with `hc`.
+
+### Rules for running other agents
+
+- The rules for running other agents from Herdr live in the `herdr-agents` skill, not in the global templates. They loaded into every session, though they matter only in Herdr. T3 Code has its own orchestration tools, so the templates keep one rule that picks the orchestrator.
+- `herdr-core` is a pinned upstream copy that must stay unchanged, so the rules have a skill of their own.
 
 ### Herdr App prefix mod (`agent-setup/herdr-app/local-mods/prefix/`)
 
